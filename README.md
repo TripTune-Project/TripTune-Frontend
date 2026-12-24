@@ -109,7 +109,7 @@ yarn cy:run          # Cypress 헤드리스
 ```
 
 - Jest: `ts-jest` + `jest-fixed-jsdom`, 대상은 `src/**/__tests__/**` 와 `src/**/*.{spec,test}.{ts,tsx}`.
-  현재 작성된 테스트는 `src/components/Common/__tests__/Button.test.tsx` 한 건이라 커버리지 임계치 80%는 아직 목표값입니다.
+  현재 작성된 테스트는 `Button`, `api`, `scheduleStore` 세 파일이라 커버리지 임계치 80%는 아직 목표값입니다.
 - Cypress: `baseUrl`은 `http://localhost:5814`이므로 `yarn local`로 서버를 띄운 뒤 실행합니다.
   스펙은 `cypress/e2e/**/*.cy.ts`(현재 `home.cy.ts`), 테스트 계정·데이터는 `cypress.env.json`에 둡니다.
   실행 시 비디오는 `cypress/videos/`, 실패 스크린샷은 `cypress/screenshots/`에 저장됩니다.
@@ -138,4 +138,4 @@ Netlify(`@netlify/plugin-nextjs`) 기준. 레포지토리 연결 → 빌드 명�
 
 ## 미해결 이슈
 
-`docs/known-issues.md`에 코드 리딩 중 발견된 미수정 버그가 정리되어 있습니다.
+`docs/known-issues.md`에 코드 리딩 중 발견된 버그와 수정 내용이 정리되어 있습니다.
