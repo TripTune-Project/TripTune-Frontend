@@ -89,7 +89,6 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
   useEffect(() => {
     const loadAttendees = async () => {
       if (isOpen) {
-        setIsLoading(true);
         try {
           const response = await fetchScheduleAttendees(Number(scheduleId));
           if (response.success) {

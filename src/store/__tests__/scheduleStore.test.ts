@@ -5,6 +5,7 @@ import {
   fetchTravelRoute,
   updateTravelRouteOrder,
 } from '@/apis/Schedule/locationRouteApi';
+import { fetchScheduleDetail } from '@/apis/Schedule/scheduleApi';
 import { ApiError } from '@/apis/api';
 import { Route } from '@/types/scheduleType';
 
@@ -14,7 +15,9 @@ jest.mock('@/apis/Schedule/locationRouteApi', () => ({
   deleteTravelRoute: jest.fn(),
   updateTravelRouteOrder: jest.fn(),
 }));
-jest.mock('@/apis/Schedule/scheduleApi', () => ({}));
+jest.mock('@/apis/Schedule/scheduleApi', () => ({
+  fetchScheduleDetail: jest.fn(),
+}));
 jest.mock('@/apis/Login/refreshApi', () => ({ refreshApi: jest.fn() }));
 
 const route = (
@@ -56,6 +59,7 @@ describe('여행 루트 클릭 이벤트', () => {
     useTravelStore.getState().resetTravelRoute();
     mockServerRoutes(3);
   });
+  afterEach(() => jest.useRealTimers());
 
   it('전체 페이지를 불러오고 같은 장소도 그대로 두며 routeVersion을 저장한다', async () => {
     await useTravelStore.getState().loadRoutes(1);
@@ -317,6 +321,61 @@ describe('여행 루트 클릭 이벤트', () => {
     expect(useTravelStore.getState().routeVersion).toBe(3);
     await store.endDrag(1, false);
     expect(useTravelStore.getState().routeVersion).toBe(4);
+  });
+
+  it('나눠 받는 사이에 순서가 바뀌면 처음부터 다시 받는다', async () => {
+    const page = (routeVersion: number, content: Route[]) => ({
+      success: true,
+      data: { routeVersion, totalPages: 2, content },
+    });
+    (fetchTravelRoute as jest.Mock)
+      .mockResolvedValueOnce(page(3, [route(10, 1, 1), route(20, 2, 2)]))
+      // 여기서 다른 참석자가 30을 맨 앞으로 옮겼다
+      .mockResolvedValueOnce(page(4, [route(20, 2, 3)]))
+      .mockResolvedValueOnce(page(4, [route(30, 1, 1), route(10, 1, 2)]))
+      .mockResolvedValueOnce(page(4, [route(20, 2, 3)]));
+
+    await useTravelStore.getState().loadRoutes(1);
+    expect(routeIds()).toEqual([30, 10, 20]);
+    expect(useTravelStore.getState().routeVersion).toBe(4);
+  });
+
+  it('페이지를 떠난 뒤에 온 응답은 다음에 연 일정에 섞이지 않는다', async () => {
+    const store = useTravelStore.getState();
+    let failAdding: (error: Error) => void = () => {};
+    (addTravelRoute as jest.Mock).mockReturnValue(
+      new Promise((_, reject) => (failAdding = reject))
+    );
+    let respondRoutes: () => void = () => {};
+    (fetchTravelRoute as jest.Mock).mockReturnValue(
+      new Promise((resolve) => {
+        respondRoutes = () =>
+          resolve({
+            success: true,
+            data: { routeVersion: 9, totalPages: 1, content: [route(1, 1, 1)] },
+          });
+      })
+    );
+    let respondDetail: (response: object) => void = () => {};
+    (fetchScheduleDetail as jest.Mock).mockReturnValue(
+      new Promise((resolve) => (respondDetail = resolve))
+    );
+    store.addRoute(1, 99);
+    store.loadRoutes(1);
+    store.fetchScheduleDetailById('1', 1);
+    store.resetTravelRoute(); // 일정 1을 떠난다
+
+    mockServerRoutes(3);
+    await store.onRouteEvent(2, 3); // 일정 1의 요청이 남아 있어도 일정 2의 이벤트는 처리한다
+    failAdding(new Error('여행 루트가 변경되었습니다.'));
+    respondRoutes();
+    respondDetail({ success: true, data: { scheduleName: '일정 1' } });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(useTravelStore.getState().scheduleDetail).toEqual({});
+    expect(routeIds()).toEqual([10, 20, 30]);
+    expect(useTravelStore.getState().routeVersion).toBe(3);
+    expect(useTravelStore.getState().routeError).toBeNull();
+    expect(fetchTravelRoute).toHaveBeenLastCalledWith(2, 2);
   });
 
   it('편집 권한이 없으면 요청하지 않는다', async () => {

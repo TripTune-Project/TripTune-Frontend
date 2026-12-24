@@ -10,17 +10,21 @@ import ScheduleMake from '@/components/Feature/Schedule/ScheduleMake';
 import SchedulePlacesMap from '@/components/Feature/Schedule/SchedulePlacesMap';
 import Chatting from '@/components/Feature/Schedule/Chatting';
 import InviteModal from '@/components/Feature/Schedule/InviteModal';
-import { updateExistingSchedule } from '@/apis/Schedule/scheduleApi';
+import {
+  fetchScheduleDetail,
+  updateExistingSchedule,
+} from '@/apis/Schedule/scheduleApi';
 import { fetchScheduleAttendees } from '@/apis/Schedule/attendeeApi';
+import { fetchTravelRoute } from '@/apis/Schedule/locationRouteApi';
 import saveLocalContent from '@/utils/saveLocalContent';
-import { useTravelStore } from '@/store/scheduleStore';
+import { untilLeave, useTravelStore } from '@/store/scheduleStore';
 import useAuth from '@/hooks/useAuth';
 import useRunLater from '@/hooks/useRunLater';
 import LoginModal from '@/components/Common/LoginModal';
 import DataLoading from '@/components/Common/DataLoading';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
-import { ScheduleEvent } from '@/types/scheduleType';
+import { Schedule, ScheduleEvent } from '@/types/scheduleType';
 import { ApiError } from '@/apis/api';
 
 // 모바일(767px 이하)에서 한 번에 하나씩 보여줄 영역. 더 넓은 화면에서는 탭 바가 숨겨진다
@@ -76,11 +80,14 @@ export default function ScheduleDetailPage() {
   // 내 편집 권한 확인: 작성자이거나 ALL·EDIT 권한일 때만 편집 가능
   // 참석자 변경 이벤트(권한 수정 등)가 오면 다시 확인한다
   useEffect(() => {
-    if (!scheduleId) return;
+    if (!scheduleId || !isAuthenticated) return;
+    let isActive = true;
     const { getDecryptedCookie } = saveLocalContent();
     const userNickname = getDecryptedCookie('nickname');
     fetchScheduleAttendees(Number(scheduleId))
       .then((response) => {
+        // 떠난 일정의 권한이 다음에 연 일정에 적용되지 않게 한다
+        if (!isActive) return;
         const me = response.data?.find(
           (attendee) => attendee.nickname === userNickname
         );
@@ -93,19 +100,25 @@ export default function ScheduleDetailPage() {
         );
       })
       .catch(() => {});
-  }, [scheduleId, setCanEdit, attendeesUpdatedAt]);
+    return () => {
+      isActive = false;
+    };
+  }, [isAuthenticated, scheduleId, setCanEdit, attendeesUpdatedAt]);
+
+  // 가지고 있는 것보다 새 version일 때만 반영한다 (오래된 이벤트나 내가 저장해 이미 반영된 version은 무시)
+  const applyNewerSchedule = (schedule: Schedule) => {
+    const current = useTravelStore.getState().scheduleDetail;
+    if ((schedule.scheduleVersion ?? -1) <= (current.scheduleVersion ?? -1))
+      return;
+    setScheduleDetail({ ...current, ...schedule });
+  };
 
   // 일정 이벤트 처리 (/sub/schedules/{scheduleId}/events)
   const handleScheduleEvent = (event: ScheduleEvent) => {
     switch (event.eventType) {
-      case 'SCHEDULE_UPDATED': {
-        // 오래된 이벤트나 내가 저장해 이미 반영된 version은 무시
-        const current = useTravelStore.getState().scheduleDetail;
-        if (event.data.scheduleVersion <= (current.scheduleVersion ?? -1))
-          return;
-        setScheduleDetail({ ...current, ...event.data });
+      case 'SCHEDULE_UPDATED':
+        applyNewerSchedule(event.data);
         return;
-      }
       case 'ROUTE_ADDED':
       case 'ROUTE_UPDATED':
       case 'ROUTE_DELETED':
@@ -127,6 +140,31 @@ export default function ScheduleDetailPage() {
         setAlertMessage(event.message);
         setAlertSeverity('info');
         setAlertOpen(true);
+    }
+  };
+
+  // 실시간 연결이 끊긴 사이의 이벤트는 다시 오지 않으므로, 다시 연결되면 바뀐 것이 있는지 서버에서 확인한다
+  // (채팅은 Chatting이 불러온다)
+  const handleReconnect = async () => {
+    notifyAttendeesUpdated();
+    try {
+      const [schedule, route] = await untilLeave(
+        Promise.all([
+          fetchScheduleDetail(Number(scheduleId), 1),
+          fetchTravelRoute(Number(scheduleId), 1),
+        ])
+      );
+      applyNewerSchedule(schedule.data);
+      onRouteEvent(Number(scheduleId), route.data.routeVersion);
+    } catch (error) {
+      console.error('다시 연결한 뒤 일정 조회 실패:', error);
+      // 끊긴 사이에 내보내졌거나 일정이 삭제됐다: 내보내기 이벤트와 같이 처리한다
+      if (error instanceof ApiError && error.status === 403) {
+        setAlertMessage(error.message);
+        setAlertSeverity('error');
+        setAlertOpen(true);
+        runLater(() => router.push('/Schedule'), 3000);
+      }
     }
   };
 
@@ -224,7 +262,7 @@ export default function ScheduleDetailPage() {
     };
 
     try {
-      const response = await updateExistingSchedule(data);
+      const response = await untilLeave(updateExistingSchedule(data));
       if (response.success) {
         // 다음 저장의 충돌 확인을 위해 갱신된 version을 반영
         setScheduleDetail({
@@ -366,6 +404,7 @@ export default function ScheduleDetailPage() {
           {isChatLoading ? (
             <Chatting
               onEvent={handleScheduleEvent}
+              onReconnect={handleReconnect}
               onError={(error) => {
                 setAlertMessage(error);
                 setAlertSeverity('error');

@@ -163,7 +163,7 @@ export interface LeaveSchedule {
 export interface ChatMessage {
   nickname: string;
   profileUrl: string;
-  messageId: string;
+  messageId: string | null; // 실시간으로 받은 메시지는 비어 있고, 다시 불러오면 들어 있다
   timestamp: string;
   message: string;
 }

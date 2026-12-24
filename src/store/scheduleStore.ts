@@ -60,6 +60,23 @@ interface TravelStore {
   resetTravelRoute: () => void;
 }
 
+// 일정 페이지를 떠날 때마다 올린다
+let visit = 0;
+
+/**
+ * 페이지를 떠난 뒤에 온 응답은 버린다. 다음에 연 일정에 이전 일정의 루트·오류가 섞이지 않게 한다
+ * (버린 요청은 끝나지 않은 채로 두므로 뒤에 이어지는 코드도 실행되지 않는다)
+ */
+export const untilLeave = <T>(request: Promise<T>) => {
+  const startedVisit = visit;
+  return new Promise<T>((resolve, reject) => {
+    request.then(
+      (response) => startedVisit === visit && resolve(response),
+      (error) => startedVisit === visit && reject(error)
+    );
+  });
+};
+
 // 편집 권한이 없으면 상태를 바꾸지 않고 거부 시각만 기록한다
 const denyEdit = (state: TravelStore) =>
   state.canEdit ? null : { editDeniedAt: Date.now() };
@@ -103,7 +120,7 @@ export const useTravelStore = create<TravelStore>((set, get) => {
     }
     pendingRouteRequests++;
     try {
-      const response = await request(get().routeVersion ?? 0);
+      const response = await untilLeave(request(get().routeVersion ?? 0));
       if (response.success) {
         const withoutDeleted = (routes: Route[]) =>
           routes.filter(({ routeId }) => routeId !== deletedRouteId);
@@ -162,12 +179,18 @@ export const useTravelStore = create<TravelStore>((set, get) => {
         let allRoutes: Route[] = [];
 
         while (currentPage <= totalPages) {
-          const response = await fetchTravelRoute(scheduleId, currentPage);
+          const response = await untilLeave(
+            fetchTravelRoute(scheduleId, currentPage)
+          );
           if (!response.success) {
             console.error(
               `[여행 경로 가져오기] ${currentPage}페이지 조회 실패`
             );
             return;
+          }
+          // 나눠 받는 사이에 루트가 바뀌면 페이지끼리 순서가 어긋나므로 처음부터 다시 받는다
+          if (currentPage > 1 && response.data.routeVersion !== routeVersion) {
+            return get().loadRoutes(scheduleId);
           }
           totalPages = response.data.totalPages;
           routeVersion = response.data.routeVersion;
@@ -282,7 +305,9 @@ export const useTravelStore = create<TravelStore>((set, get) => {
 
     // 일정 세부 정보를 ID로 가져오기
     fetchScheduleDetailById: async (scheduleId: string, page: number) => {
-      const response = await fetchScheduleDetail(Number(scheduleId), page);
+      const response = await untilLeave(
+        fetchScheduleDetail(Number(scheduleId), page)
+      );
       if (response.success) {
         set({ scheduleDetail: response.data });
       } else {
@@ -311,6 +336,8 @@ export const useTravelStore = create<TravelStore>((set, get) => {
 
     // 여행 루트 초기화
     resetTravelRoute: () => {
+      visit++;
+      pendingRouteRequests = 0;
       routesBeforeDrag = null;
       reloadAfterDrag = false;
       set({
