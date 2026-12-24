@@ -31,6 +31,9 @@ const MyScheduleEditModal = ({
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
+    isPending,
+    isFetching,
+    isError,
     refetch,
   } = useMyScheduleList(isOpen);
 
@@ -171,6 +174,12 @@ const MyScheduleEditModal = ({
                 </ScheduleItem>
               </ScheduleItemContainer>
             ))
+          ) : isPending || isFetching ? (
+            <LoadingMessage>로딩 중...</LoadingMessage>
+          ) : isError ? (
+            <RetryButton type='button' onClick={() => refetch()}>
+              일정을 불러오지 못했습니다. 다시 시도
+            </RetryButton>
           ) : (
             <EmptyMessage>
               <EmptyMessageIcon>
