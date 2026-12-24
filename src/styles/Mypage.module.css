@@ -1361,6 +1361,7 @@
     .inputError::placeholder,
     .inputProfileError::placeholder {
         font-size: clamp(11px, 3.4vw, 14px);
+        letter-spacing: -0.02em;
     }
 
     .flexColumnDb {

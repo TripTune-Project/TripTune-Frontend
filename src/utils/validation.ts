@@ -14,17 +14,17 @@ export const validateEmail = (email: string): string | true => {
 
 /**
  * 비밀번호 유효성 검사 함수
- * 비밀번호는 8-15자의 영문자, 숫자, 특수문자 조합이어야 함
+ * 비밀번호는 8-15자의 영문자, 숫자, 특수문자 조합이어야 함 (서버와 같은 규칙. 다른 특수문자는 서버가 거절한다)
  *
  * @param password 검사할 비밀번호
  * @returns 유효한 경우 true, 유효하지 않은 경우 오류 메시지 문자열
  */
 export const validatePassword = (password: string): string | true => {
   const regex =
-    /^(?=.*[A-Za-z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,15}$/;
+    /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,15}$/;
 
   if (!regex.test(password)) {
-    return '비밀번호는 8~15자의 영문, 숫자, 특수문자 조합이어야 합니다.';
+    return '비밀번호는 8~15자의 영문, 숫자, 특수문자(@$!%*?&) 조합이어야 합니다.';
   }
   return true;
 };

@@ -131,10 +131,12 @@ const JoinForm = () => {
           <div className={styles.inputGroup}>
             <input
               type='password'
-              placeholder='비밀번호 (영문·숫자·특수문자 8~15자)'
+              placeholder='비밀번호 (영문·숫자·@$!%*?& 8~15자)'
               {...register('password', {
                 required: '비밀번호를 입력해주세요.',
                 validate: validatePassword,
+                // 비밀번호를 고치면 재입력한 것도 다시 비교한다
+                deps: watch('rePassword') ? 'rePassword' : undefined,
               })}
               className={errors.password ? styles.inputError : styles.input}
             />

@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
-import { validatePassword, validateEmail } from '@/utils/validation';
+import { validateEmail } from '@/utils/validation';
 import styles from '@/styles/Login.module.css';
 import { useRouter } from 'next/navigation';
 import Alert from '@mui/material/Alert';
@@ -100,7 +100,12 @@ const LoginForm = () => {
                 placeholder='비밀번호'
                 {...register('password', {
                   required: '비밀번호를 입력해주세요.',
-                  validate: validatePassword,
+                  // 특수문자 종류는 가입·변경 때만 따진다. 예전에 만든 비밀번호로도 로그인할 수 있어야 한다
+                  pattern: {
+                    value: /^.{8,15}$/,
+                    message:
+                      '비밀번호는 8~15자의 영문, 숫자, 특수문자 조합이어야 합니다.',
+                  },
                 })}
                 className={errors.password ? styles.inputError : styles.input}
               />
