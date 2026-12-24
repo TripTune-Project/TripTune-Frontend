@@ -10,6 +10,7 @@ import Image from 'next/image';
 import LoginIcon from '../../public/assets/images/메인화면/main_loginBtn.png';
 import MainLogoImage from '../../public/assets/images/로고/triptuneLogo-removebg.png';
 import { logoutApi } from '@/apis/Login/logoutApi';
+import { rememberPage } from '@/utils/rememberPage';
 import useAuth from '@/hooks/useAuth';
 
 /**
@@ -59,10 +60,11 @@ const Header = () => {
 
   /**
    * 로그인 페이지로 이동 핸들러
-   * 현재 페이지 경로를 next 파라미터로 전달하여 로그인 후 복귀할 수 있도록 함
+   * 로그인하면 보던 페이지로 돌아온다
    */
   const handleLogin = () => {
-    router.push(`/Login?next=${encodeURIComponent(pathname as string)}`);
+    rememberPage();
+    router.push('/Login');
   };
 
   /**

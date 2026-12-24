@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense, useEffect } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { validatePassword, validateEmail } from '@/utils/validation';
 import styles from '@/styles/Login.module.css';
@@ -12,9 +12,7 @@ import kakao from '../../../../public/assets/icons/ic_kakao_vector.png';
 import naver from '../../../../public/assets/icons/ic_naver_vector.png';
 import VerificationLoading from '@/components/Common/VerificationLoading';
 import { loginUser } from '@/apis/Login/loginApi';
-import useAuth from '@/hooks/useAuth';
 import saveLocalContent from '@/utils/saveLocalContent';
-import Cookies from 'js-cookie';
 
 interface LoginFormData {
   email: string;
@@ -24,10 +22,12 @@ interface LoginFormData {
 const LoginForm = () => {
   const router = useRouter();
   const { setEncryptedCookie } = saveLocalContent();
-  const { updateAuthStatus } = useAuth();
 
   const [errorMessage, setErrorMessage] = useState('');
   const [openSnackbar, setOpenSnackbar] = useState(false);
+  // 성공하면 페이지가 바뀔 때까지 버튼을 막아 둔다.
+  // 두 번 로그인하면 서버에는 두 번째 갱신 토큰이 남는데, 쿠키는 첫 번째 것일 수 있다
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const {
     register,
@@ -38,19 +38,21 @@ const LoginForm = () => {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    setIsLoggingIn(true);
     try {
       const response = await loginUser(data);
       const { accessToken, nickname } = response.data;
-     
+
       setEncryptedCookie('accessToken', accessToken);
       setEncryptedCookie('nickname', nickname);
 
-      updateAuthStatus(true);
-
       const redirectPath = localStorage.getItem('redirectAfterLogin') || '/';
       localStorage.removeItem('redirectAfterLogin');
-      router.push(redirectPath);
+      // 페이지를 새로 불러와, 이전 사용자가 이 탭에서 본 프로필·일정이 남지 않게 한다.
+      // replace: 뒤로 가기로 비밀번호가 입력된 로그인 화면이 다시 나오지 않게 한다
+      window.location.replace(redirectPath);
     } catch (error: any) {
+      setIsLoggingIn(false);
       setErrorMessage(error.message);
       setOpenSnackbar(true);
       console.error('로그인 에러:', error);
@@ -110,7 +112,7 @@ const LoginForm = () => {
             <button
               type='submit'
               className={styles.submitButton}
-              disabled={!isValid}
+              disabled={!isValid || isLoggingIn}
             >
               로그인
             </button>

@@ -2,13 +2,13 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import styled from 'styled-components';
 import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
+import { rememberPage } from '@/utils/rememberPage';
 
 const LoginModal = () => {
   const router = useRouter();
 
   const handleLinkTogoLogin = async () => {
-    const currentPath = window.location.pathname;
-    localStorage.setItem('redirectAfterLogin', currentPath);
+    rememberPage();
     router.push('/Login');
   };
 

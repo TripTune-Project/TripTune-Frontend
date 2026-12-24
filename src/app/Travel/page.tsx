@@ -113,6 +113,15 @@ const TravelPageContent = () => {
     }
   }, [keyword, setSearchTerm, setIsSearching, setCurrentPage]);
 
+  // 로그인하러 가기 전에 보던 검색을 한 번 되살린다 (rememberPage가 남긴다).
+  // 로그인하면 페이지를 새로 불러와 검색어가 비어 있다. 비어 있지 않으면 새로 검색한 것이므로 그대로 둔다
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const term = sessionStorage.getItem('searchAfterLogin');
+    sessionStorage.removeItem('searchAfterLogin');
+    if (term && !useTravelStore.getState().searchTerm) setSearchTerm(term);
+  }, [isAuthenticated, setSearchTerm]);
+
   useEffect(() => {
     if (debouncedSearchTerm.trim()) {
       // 키워드가 바뀌면 React Query가 자동으로 조회한다
