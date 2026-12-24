@@ -154,7 +154,7 @@ const ChangePassword = () => {
                 <div className={styles.changePwdLabel}>새로운 비밀번호</div>
                 <input
                   type='password'
-                  placeholder='비밀번호 (영문 대/소문자, 숫자, 특수문자 조합 8~15자리)'
+                  placeholder='비밀번호 (영문·숫자·특수문자 8~15자)'
                   {...register('password', {
                     required: '비밀번호를 입력해주세요.',
                     validate: (value) =>

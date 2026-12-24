@@ -179,7 +179,7 @@ const Profile = () => {
                     required: '닉네임을 입력해주세요.',
                     validate: validateNickname,
                   })}
-                  placeholder='닉네임 (영문 대/소문자, 숫자 조합 4 ~ 15자리)'
+                  placeholder='닉네임 (한글·영문·숫자 4~15자)'
                   className={
                     errors.nickname
                       ? styles.inputProfileError

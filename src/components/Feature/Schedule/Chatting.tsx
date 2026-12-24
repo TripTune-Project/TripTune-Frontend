@@ -471,9 +471,7 @@ const Chatting = ({ onError, onEvent }: ChattingProps) => {
           }}
           onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
           placeholder={
-            canChat
-              ? '메시지를 입력하세요. (최대 3줄 또는 1000자)'
-              : '채팅 권한이 없습니다.'
+            canChat ? '메시지 (3줄·1000자까지)' : '채팅 권한이 없습니다.'
           }
         />
         <button

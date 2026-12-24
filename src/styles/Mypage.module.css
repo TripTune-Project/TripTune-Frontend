@@ -1346,6 +1346,23 @@
 
 /* 스마트폰 */
 @media (max-width: 599px) {
+    /* 닉네임 수정: 취소·저장 버튼에 밀려 입력창이 95px까지 줄어들므로 버튼을 아래 줄로 내린다 */
+    .nicknameEditContainer .emailRow {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .nicknameEditContainer .emailRow > input {
+        flex: 1 0 100%;
+    }
+
+    /* 새 비밀번호 규칙 안내가 320px에서도 다 보이는 크기 */
+    .input::placeholder,
+    .inputError::placeholder,
+    .inputProfileError::placeholder {
+        font-size: clamp(11px, 3.4vw, 14px);
+    }
+
     .flexColumnDb {
         padding: 12px;
         gap: 2px;

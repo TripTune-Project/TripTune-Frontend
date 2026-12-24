@@ -347,6 +347,12 @@
         padding: 28px 16px;
     }
 
+    .input,
+    .inputError {
+        font-size: 13px;
+        padding: 0 12px;
+    }
+
     .findPassword,
     .join {
         font-size: 13px;

@@ -353,7 +353,7 @@ const Account = () => {
                 />
                 <input
                   type="password"
-                  placeholder="새 비밀번호 (영문 대/소문자, 숫자, 특수문자 8-15자리)"
+                  placeholder="새 비밀번호 (영문·숫자·특수문자 8~15자)"
                   {...register('newPassword', { validate: validatePassword })}
                   className={
                     errors.newPassword ? styles.inputError : styles.input

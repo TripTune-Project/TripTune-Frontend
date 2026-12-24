@@ -291,7 +291,7 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
             <EmailInputContainer>
               <EmailInput
                 type='email'
-                placeholder='공유할 사용자의 이메일을 입력하세요.'
+                placeholder='공유할 이메일 입력'
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
