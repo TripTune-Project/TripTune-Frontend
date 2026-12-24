@@ -17,7 +17,8 @@ import {
 } from '@/hooks/useSchedule';
 import { deleteSchedule } from '@/apis/Schedule/scheduleApi';
 import { leaveSchedule } from '@/apis/Schedule/attendeeApi';
-import DeleteModal from '@/components/Feature/Schedule/DeleteModal';
+import ConfirmModal from '@/components/Common/ConfirmModal';
+import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
 import moreBtn from '../../../public/assets/images/일정 만들기/일정 목록 조회/moreBtn.png';
 import LoginModal from '@/components/Common/LoginModal';
 import CalendarLayout from '@/components/Common/CalendarLayout';
@@ -469,8 +470,9 @@ export default function SchedulePage() {
           )}
         </div>
         {isDeleteModalOpen && (
-          <DeleteModal
+          <ConfirmModal
             isOpen={isDeleteModalOpen}
+            message={MODAL_MESSAGES.confirmDeleteSchedule}
             onClose={() => setIsDeleteModalOpen(false)}
             onConfirm={handleDeleteConfirmation}
           />

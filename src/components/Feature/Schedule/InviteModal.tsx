@@ -13,6 +13,8 @@ import { useParams } from 'next/navigation';
 import triptuneIcon from '../../../../public/assets/images/로고/triptuneIcon-removebg.png';
 import saveLocalContent from '@/utils/saveLocalContent';
 import DataLoading from '@/components/Common/DataLoading';
+import ConfirmModal from '@/components/Common/ConfirmModal';
+import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
 import { useRouter } from 'next/navigation';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
@@ -57,6 +59,11 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
   }>({});
   const [allUsers, setAllUsers] = useState<Attendee[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  // 확인 창에서 물어보는 중인 동작 (내보내기·일정나가기는 되돌릴 수 없다)
+  const [confirming, setConfirming] = useState<{
+    message: typeof MODAL_MESSAGES.confirmRemoveAttendee;
+    onConfirm: () => void;
+  } | null>(null);
 
   // Snackbar 상태
   const [alertOpen, setAlertOpen] = useState<boolean>(false);
@@ -164,17 +171,26 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
   };
 
   const handlePermissionChange = async (
-    attendeeId: number,
+    { attendeeId, nickname }: Attendee,
     newPermission: string
   ) => {
     if (newPermission === 'QUIT') {
-      await handleQuitSchedule(attendeeId);
       setDropdownStates({});
+      setConfirming({
+        message: {
+          ...MODAL_MESSAGES.confirmRemoveAttendee,
+          description: `${nickname}님을 ${MODAL_MESSAGES.confirmRemoveAttendee.description}`,
+        },
+        onConfirm: () => handleQuitSchedule(attendeeId),
+      });
       return;
     }
     if (newPermission === 'LEAVE') {
-      await handleLeaveSchedule();
       setDropdownStates({});
+      setConfirming({
+        message: MODAL_MESSAGES.confirmLeaveSchedule,
+        onConfirm: handleLeaveSchedule,
+      });
       return;
     }
     try {
@@ -251,12 +267,12 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
           prevUsers.filter((user) => user.role === 'AUTHOR')
         );
         onClose();
+        router.push('/Schedule');
       } else {
         setAlertMessage('일정 나가기 실패');
         setAlertSeverity('error');
         setAlertOpen(true);
       }
-      router.push('/Schedule');
     } catch (error) {
       const message =
         error instanceof Error ? error.message : '일정 나가기에 실패했습니다.';
@@ -376,10 +392,7 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
                                   user.permission === permission.value
                                 }
                                 onClick={() =>
-                                  handlePermissionChange(
-                                    user.attendeeId,
-                                    permission.value
-                                  )
+                                  handlePermissionChange(user, permission.value)
                                 }
                               >
                                 <strong>{permission.label}</strong>
@@ -393,10 +406,7 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
                               <DropdownItem
                                 key={permission.value}
                                 onClick={() =>
-                                  handlePermissionChange(
-                                    user.attendeeId,
-                                    permission.value
-                                  )
+                                  handlePermissionChange(user, permission.value)
                                 }
                               >
                                 <strong>{permission.label}</strong>
@@ -412,10 +422,7 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
                               key={user.permission}
                               isSelected={true}
                               onClick={() =>
-                                handlePermissionChange(
-                                  user.attendeeId,
-                                  user.permission
-                                )
+                                handlePermissionChange(user, user.permission)
                               }
                             >
                               <strong>
@@ -437,7 +444,7 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
                             <DropdownItem
                               key='LEAVE'
                               onClick={() =>
-                                handlePermissionChange(user.attendeeId, 'LEAVE')
+                                handlePermissionChange(user, 'LEAVE')
                               }
                             >
                               <strong>
@@ -471,6 +478,17 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
           </UserList>
         )}
       </ModalContainer>
+      {confirming && (
+        <ConfirmModal
+          isOpen
+          message={confirming.message}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            confirming.onConfirm();
+          }}
+        />
+      )}
       <Snackbar
         open={alertOpen}
         autoHideDuration={3000}

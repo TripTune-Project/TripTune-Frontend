@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import styles from '@/styles/Header.module.css';
-import LogoutModal from '@/components/Common/LogoutModal';
+import ConfirmModal from '@/components/Common/ConfirmModal';
+import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
 import { Button } from '@mui/material';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
@@ -145,8 +146,9 @@ const Header = () => {
               <Button onClick={openModal} variant='text' size='large'>
                 로그아웃
               </Button>
-              <LogoutModal
+              <ConfirmModal
                 isOpen={isModalOpen}
+                message={MODAL_MESSAGES.confirmLogout}
                 onClose={closeModal}
                 onConfirm={handleLogout}
               />

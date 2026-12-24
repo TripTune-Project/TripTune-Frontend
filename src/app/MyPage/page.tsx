@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import LogoutModal from '@/components/Common/LogoutModal';
+import ConfirmModal from '@/components/Common/ConfirmModal';
+import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
 import styles from '@/styles/Mypage.module.css';
 import Profile from '@/components/Feature/MyPage/Profile';
 import Account from '@/components/Feature/MyPage/Account';
@@ -89,8 +90,9 @@ const MyPage = () => {
             <span className={styles.logoutIcon} />
             로그아웃
           </span>
-          <LogoutModal
+          <ConfirmModal
             isOpen={isModalOpen}
+            message={MODAL_MESSAGES.confirmLogout}
             onClose={closeModal}
             onConfirm={handleLogout}
           />
