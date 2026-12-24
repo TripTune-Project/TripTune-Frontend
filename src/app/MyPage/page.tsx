@@ -26,17 +26,9 @@ const MyPage = () => {
 
   const handleLogout = async () => {
     closeModal();
+    // 쿠키를 지운 뒤에 이동해야 헤더가 로그아웃된 상태로 바뀐다
+    await logoutApi();
     router.push('/');
-    await performLogout();
-  };
-
-  const performLogout = async () => {
-    try {
-      await logoutApi();
-      router.push('/');
-    } catch (error) {
-      console.error('로그아웃에 실패했습니다. 다시 시도해 주세요.');
-    }
   };
 
   useEffect(() => {

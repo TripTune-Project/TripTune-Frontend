@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import styles from '@/styles/Header.module.css';
 import LogoutModal from '@/components/Common/LogoutModal';
-import { Alert, Snackbar, Button } from '@mui/material';
+import { Button } from '@mui/material';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import LoginIcon from '../../public/assets/images/메인화면/main_loginBtn.png';
@@ -24,10 +24,8 @@ const Header = () => {
   const router = useRouter();
   const pathname = usePathname();
 
-  // 모달 및 알림 상태 관리
+  // 모달 상태 관리
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [alertOpen, setAlertOpen] = useState(false);
-  const [alertMessage, setAlertMessage] = useState('');
   // 모바일(767px 이하) 메뉴 열림 여부
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -54,18 +52,10 @@ const Header = () => {
    */
   const handleLogout = async () => {
     closeModal();
-    try {
-      await logoutApi();
-      updateAuthStatus(false);
-      router.push('/');
-    } catch {
-      setAlertMessage('로그아웃에 실패했습니다. 다시 시도해 주세요.');
-      setAlertOpen(true);
-    }
+    await logoutApi();
+    updateAuthStatus(false);
+    router.push('/');
   };
-
-  // 알림창 닫기 핸들러
-  const handleAlertClose = () => setAlertOpen(false);
 
   /**
    * 로그인 페이지로 이동 핸들러
@@ -163,21 +153,6 @@ const Header = () => {
           )}
         </nav>
       </div>
-
-      {/* 알림 메시지 Snackbar */}
-      <Snackbar
-        open={alertOpen}
-        autoHideDuration={3000}
-        onClose={handleAlertClose}
-      >
-        <Alert
-          onClose={handleAlertClose}
-          severity='error'
-          sx={{ width: '100%' }}
-        >
-          {alertMessage}
-        </Alert>
-      </Snackbar>
     </header>
   );
 };

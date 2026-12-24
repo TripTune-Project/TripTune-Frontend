@@ -9,6 +9,7 @@ interface FetchOptions {
   requiresAuth?: boolean;
   isFormData?: boolean;
   credentials?: string;
+  signal?: AbortSignal;
 }
 
 // HTTP 오류 응답: 메시지와 함께 상태 코드를 전달 (예: 409 버전 충돌 판별)
@@ -82,7 +83,7 @@ const handleError = async (
     case ErrorType.NEED_LOGIN:
       // 로그인 필요한 경우: 쿠키 삭제 후 로그인 페이지로 이동
       removeAuthCookies();
-      window.location.href = '/login';
+      window.location.href = '/Login';
       break;
 
     case ErrorType.NEED_BACK:
@@ -99,7 +100,7 @@ const handleError = async (
 
         if (!accessToken && !refreshToken) {
           removeAuthCookies();
-          window.location.href = '/login';
+          window.location.href = '/Login';
           break;
         }
 
@@ -112,7 +113,7 @@ const handleError = async (
       } catch (error: any) {
         // 토큰 갱신 실패 시에만 사용자에게 알림
         removeAuthCookies();
-        window.location.href = '/login';
+        window.location.href = '/Login';
       }
       break;
 
@@ -161,6 +162,7 @@ const fetchData = async <T>(
     method,
     headers,
     credentials: 'include',
+    signal: options?.signal,
   };
 
   // GET 요청이 아니고 body가 있는 경우
@@ -183,6 +185,11 @@ const fetchData = async <T>(
 
     // 응답 성공 여부 확인
     if (!response.ok) {
+      // 토큰 갱신 요청이 실패하면 바로 던진다 (다시 갱신하면 끝없이 반복된다)
+      if (endpoint === '/api/members/refresh') {
+        throw new ApiError(data.message, response.status);
+      }
+
       // 401 에러인 경우, 토큰 갱신 후 재시도
       if (response.status === 401 && !isRetry) {
         // 로그아웃 API 호출인 경우 토큰 갱신 시도하지 않음
@@ -199,13 +206,14 @@ const fetchData = async <T>(
 
         try {
           await refreshApi();
-          // 토큰 갱신 성공 시 원래 요청 재시도
-          return await fetchData<T>(method, endpoint, body, options, true);
-        } catch (refreshError) {
+        } catch {
           // 토큰 갱신 실패 시 로그인 페이지로 이동
           removeAuthCookies();
-          window.location.href = '/login';
+          window.location.href = '/Login';
+          throw new ApiError(data.message, response.status);
         }
+        // 토큰 갱신 성공 시 원래 요청 재시도 (여기서 난 오류로는 로그아웃시키지 않는다)
+        return await fetchData<T>(method, endpoint, body, options, true);
       }
 
       try {
