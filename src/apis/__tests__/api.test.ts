@@ -33,6 +33,18 @@ describe('fetchData 오류 응답', () => {
       '데이터가 변경되었습니다. 최신 정보를 확인해주세요.'
     );
   });
+
+  it('서버가 이유를 알려 주지 않으면 기본 안내를 담는다 (빈 알림창 방지)', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ status: 500, error: 'Internal Server Error' }),
+    });
+
+    await expect(get('/api/schedules')).rejects.toThrow(
+      '요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.'
+    );
+  });
 });
 
 describe('로그아웃', () => {

@@ -19,7 +19,8 @@ export class ApiError extends Error {
     message: string,
     public status: number
   ) {
-    super(message);
+    // 서버가 이유를 알려 주지 않은 오류(500 등)도 빈 알림창이 되지 않게 한다
+    super(message || '요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.');
     this.name = 'ApiError';
   }
 }
