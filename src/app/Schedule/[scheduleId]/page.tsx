@@ -15,6 +15,7 @@ import { fetchScheduleAttendees } from '@/apis/Schedule/attendeeApi';
 import saveLocalContent from '@/utils/saveLocalContent';
 import { useTravelStore } from '@/store/scheduleStore';
 import useAuth from '@/hooks/useAuth';
+import useRunLater from '@/hooks/useRunLater';
 import LoginModal from '@/components/Common/LoginModal';
 import DataLoading from '@/components/Common/DataLoading';
 import Snackbar from '@mui/material/Snackbar';
@@ -40,6 +41,7 @@ export default function ScheduleDetailPage() {
   const params = useParams();
   const scheduleId = params?.scheduleId as string;
   const router = useRouter();
+  const runLater = useRunLater();
 
   const { isAuthenticated, isLoading } = useAuth();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -116,9 +118,7 @@ export default function ScheduleDetailPage() {
           setAlertMessage(event.message);
           setAlertSeverity('info');
           setAlertOpen(true);
-          setTimeout(() => {
-            router.push('/Schedule');
-          }, 3000);
+          runLater(() => router.push('/Schedule'), 3000);
           return;
         }
       // falls through (다른 참석자가 내보내진 경우는 일반 참석자 이벤트와 같다)
@@ -147,6 +147,9 @@ export default function ScheduleDetailPage() {
   }, [routeError]);
 
   useEffect(() => {
+    // 로그아웃 상태면 로그인 모달만 보여 준다
+    if (!isAuthenticated) return;
+
     const fetchScheduleData = async () => {
       if (scheduleId) {
         try {
@@ -156,26 +159,15 @@ export default function ScheduleDetailPage() {
           setIsChatLoading(true);
         } catch (error) {
           setIsError(true);
-          if (
-            error instanceof Error &&
-            error.message === '일정이 존재하지 않습니다.'
-          ) {
-            setAlertMessage('일정이 존재하지 않습니다.');
-            setAlertSeverity('error');
-            setAlertOpen(true);
-            // 메시지가 표시된 후 3초 뒤에 뒤로가기
-            setTimeout(() => {
-              router.back();
-            }, 3000);
-          } else {
-            setAlertMessage('일정을 불러오는 중 오류가 발생했습니다.');
-            setAlertSeverity('error');
-            setAlertOpen(true);
-            // 메시지가 표시된 후 3초 뒤에 뒤로가기
-            setTimeout(() => {
-              router.back();
-            }, 3000);
-          }
+          setAlertMessage(
+            error instanceof ApiError && error.status === 403
+              ? error.message
+              : '일정을 불러오는 중 오류가 발생했습니다.'
+          );
+          setAlertSeverity('error');
+          setAlertOpen(true);
+          // 메시지가 표시된 후 3초 뒤에 일정 목록으로 이동 (링크를 새 탭에서 열었으면 뒤로 갈 곳이 없다)
+          runLater(() => router.replace('/Schedule'), 3000);
         } finally {
           setIsLoadingData(false);
         }
@@ -188,7 +180,14 @@ export default function ScheduleDetailPage() {
     return () => {
       resetTravelRoute();
     };
-  }, [scheduleId, fetchScheduleDetailById, router, resetTravelRoute]);
+  }, [
+    isAuthenticated,
+    scheduleId,
+    fetchScheduleDetailById,
+    router,
+    runLater,
+    resetTravelRoute,
+  ]);
 
   useEffect(() => {
     // 페이지 진입 시 body 스크롤 막기

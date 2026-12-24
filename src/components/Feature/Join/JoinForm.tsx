@@ -7,6 +7,7 @@ import styles from '@/styles/Join.module.css';
 import { useRouter } from 'next/navigation';
 import { joinMember } from '@/apis/Join/joinApi';
 import EmailVerification from './EmailVerification';
+import useRunLater from '@/hooks/useRunLater';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 
@@ -37,6 +38,7 @@ const JoinForm = () => {
   );
 
   const router = useRouter();
+  const runLater = useRunLater();
 
   const handleCloseSnackbar = () => {
     setOpenSnackbar(false);
@@ -71,9 +73,7 @@ const JoinForm = () => {
       setNotificationMessage(`환영합니다. ${nickname}님`);
       setAlertSeverity('success');
       setOpenSnackbar(true);
-      setTimeout(() => {
-        router.push('/Login');
-      }, 3000);
+      runLater(() => router.push('/Login'), 3000);
     } catch (error) {
       if (error instanceof Error) {
         setNotificationMessage(error.message);

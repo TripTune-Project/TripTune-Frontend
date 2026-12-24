@@ -9,6 +9,7 @@ import styles from '@/styles/Login.module.css';
 import triptuneIcon from '../../../../public/assets/images/로고/triptuneIcon-removebg.png';
 import VerificationLoading from '@/components/Common/VerificationLoading';
 import { validatePassword } from '@/utils/validation';
+import useRunLater from '@/hooks/useRunLater';
 import DataLoading from '@/components/Common/DataLoading';
 import { AlertColor } from '@mui/material/Alert';
 import Cookies from 'js-cookie';
@@ -20,6 +21,7 @@ interface IFormInput {
 
 const ChangePassword = () => {
   const router = useRouter();
+  const runLater = useRunLater();
   const searchParams = useSearchParams();
   const passwordToken = searchParams?.get('passwordToken');
   const {
@@ -88,9 +90,7 @@ const ChangePassword = () => {
         setAlertMessage('비밀번호가 성공적으로 변경되었습니다.');
         setAlertSeverity('success');
         setAlertOpen(true);
-        setTimeout(() => {
-          router.push('/Login');
-        }, 1500);
+        runLater(() => router.push('/Login'), 1500);
       } else {
         // 서버가 내려준 실패 사유(토큰 만료, 기존 비밀번호와 동일 등)를 그대로 노출
         setAlertMessage(resData.message || '비밀번호 변경에 실패했습니다.');
