@@ -32,6 +32,17 @@ const permissions = [
   { value: 'LEAVE', label: '일정나가기', description: '' },
 ];
 
+// 참석자 메뉴가 화면 아래로 넘치고(모달 바깥 여백 16px 포함) 위쪽이 더 넓으면 버튼 위로 펼친다.
+// 스크롤해서 보여 주면 버튼이 움직여, 같은 자리를 다시 누를 때 '내보내기'가 눌릴 수 있다
+const openUpIfNoRoom = (menu: HTMLUListElement | null) => {
+  if (!menu) return;
+  const { top, bottom } = menu.getBoundingClientRect();
+  if (bottom > window.innerHeight - 16 && top > window.innerHeight / 2) {
+    menu.style.top = 'auto';
+    menu.style.bottom = '100%';
+  }
+};
+
 const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
   const router = useRouter();
   // useParams의 반환 타입을 업데이트
@@ -356,7 +367,7 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
                       <DropdownIcon>▼</DropdownIcon>
                     </DropdownButton>
                     {dropdownStates[user.email] && (
-                      <DropdownMenu>
+                      <DropdownMenu ref={openUpIfNoRoom}>
                         {loggedInIsAuthor ? (
                           <>
                             {permissions.slice(0, 4).map((permission) => (
@@ -494,6 +505,7 @@ const ModalOverlay = styled.div`
   justify-content: center;
   align-items: center;
   padding: 16px;
+  overflow-y: auto;
   z-index: 1000;
 `;
 
@@ -506,6 +518,13 @@ const ModalContainer = styled.div`
   border-radius: 30px 0;
   box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.3);
   padding: 20px;
+
+  /* 휴대폰과 낮은 창에서는 화면 가운데. 아이폰 사파리의 100vh는 주소창까지 포함한 높이라
+     위 여백이 남는 공간을 다 차지해 모달이 맨 위에 붙는다.
+     auto 여백은 모달이 화면보다 길 때 0이 되어, 닫기 버튼이 화면 위로 잘리지 않는다 */
+  @media (max-width: 767px), (max-height: 700px) {
+    margin: auto 0;
+  }
 
   /* 가로로 눕힌 휴대폰처럼 모달(약 510px)보다 낮은 화면: 위아래가 잘리지 않게 화면 안에서 스크롤 */
   @media (max-height: 560px) {
@@ -620,11 +639,13 @@ const DropdownItem = styled.li<{ isSelected?: boolean }>`
   height: 44px;
   flex-shrink: 0;
   border-radius: 5px;
-  padding: 10px 15px;
+  /* 두 줄(약 36px)이 높이 44px 안에 들어가도록 위아래 여백 대신 가운데 정렬 */
+  padding: 0 15px;
   cursor: pointer;
   font-size: 14px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: flex-start;
   white-space: nowrap;
   margin-left: 9px;

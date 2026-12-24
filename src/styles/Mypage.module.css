@@ -172,6 +172,11 @@
     cursor: pointer;
 }
 
+.profileImgLoading {
+    background: #F0F0F0;
+    cursor: default;
+}
+
 .changeProfileImg,
 .changeNickname {
     display: flex;

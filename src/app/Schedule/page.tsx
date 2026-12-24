@@ -53,17 +53,9 @@ export default function SchedulePage() {
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target.value;
-    const regex = /^[ㄱ-ㅎㅏ-ㅣ가-힣a-zA-Z0-9 ]*$/;
-
-    if (regex.test(input)) {
-      setSearchKeyword(input);
-      if (!input.trim()) {
-        setIsSearching(false);
-      }
-    } else {
-      setAlertMessage('특수문자는 사용할 수 없습니다. 다른 검색어를 입력해 주세요.');
-      setAlertSeverity('warning');
-      setAlertOpen(true);
+    setSearchKeyword(input);
+    if (!input.trim()) {
+      setIsSearching(false);
     }
   };
 

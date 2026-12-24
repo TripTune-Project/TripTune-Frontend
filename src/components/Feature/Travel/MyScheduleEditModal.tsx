@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled from 'styled-components';
+import { useInView } from 'react-intersection-observer';
 import Image from 'next/image';
 import { useMyScheduleList } from '@/hooks/useSchedule';
 import { addPlaceToSchedule } from '@/apis/Schedule/scheduleApi';
@@ -29,8 +30,24 @@ const MyScheduleEditModal = ({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     refetch,
   } = useMyScheduleList(isOpen);
+
+  // 목록 바닥이 보이면 다음 페이지를 불러온다. 한 페이지(3개)로는 목록 칸이 다 차지 않아
+  // 스크롤 이벤트가 나지 않으므로, 바닥이 화면 밖으로 밀릴 때까지 이어서 불러온다
+  const { ref: listEndRef, inView } = useInView();
+  useEffect(() => {
+    if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+      fetchNextPage();
+    }
+  }, [
+    inView,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
 
   // Snackbar 상태
   const [alertOpen, setAlertOpen] = useState<boolean>(false);
@@ -131,19 +148,7 @@ const MyScheduleEditModal = ({
           ※ 편집 권한이 있는 일정만 보여지며 일정을 선택하면 여행 루트의 마지막
           여행지에 추가됩니다.
         </Notice>
-        <ScrollableContainer
-          onScroll={(e) => {
-            const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-            const tolerance = 1;
-            if (
-              scrollHeight - scrollTop <= clientHeight + tolerance &&
-              hasNextPage &&
-              !isFetchingNextPage
-            ) {
-              fetchNextPage();
-            }
-          }}
-        >
+        <ScrollableContainer>
           {schedules.length > 0 ? (
             schedules.map((schedule) => (
               <ScheduleItemContainer
@@ -184,6 +189,12 @@ const MyScheduleEditModal = ({
             </EmptyMessage>
           )}
           {isFetchingNextPage && <LoadingMessage>로딩 중...</LoadingMessage>}
+          {isFetchNextPageError && !isFetchingNextPage && (
+            <RetryButton type='button' onClick={() => fetchNextPage()}>
+              일정을 더 불러오지 못했습니다. 다시 시도
+            </RetryButton>
+          )}
+          <div ref={listEndRef} style={{ height: '1px' }} />
         </ScrollableContainer>
         {schedules.length > 0 && (
           <SelectButton disabled={!selectedScheduleId} onClick={handleAddPlace}>
@@ -424,6 +435,18 @@ const LoadingMessage = styled.p`
   text-align: center;
   font-size: 14px;
   color: #666;
+`;
+
+const RetryButton = styled.button`
+  display: block;
+  margin: 0 auto;
+  padding: 10px;
+  border: none;
+  background: none;
+  color: #666;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
 `;
 
 const SelectButton = styled.button`

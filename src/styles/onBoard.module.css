@@ -319,6 +319,10 @@
     text-align: left;
     margin-left: 27px;
     margin-right: 27px;
+    /* 이름이 두 줄이 되면 그 카드만 커지므로 한 줄로 두고 말줄임한다 */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .sliderTextPDetail {
@@ -427,6 +431,7 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    margin-top: auto; /* 설명이 한 줄이든 두 줄이든 카드 바닥에 맞춘다 */
 }
 
 .homepageSearchLayout {

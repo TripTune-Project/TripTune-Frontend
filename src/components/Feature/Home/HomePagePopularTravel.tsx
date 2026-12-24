@@ -248,9 +248,7 @@ const HomePagePopularTravel = () => {
                   ) : (
                     <div className={styles.noImage}>이미지 없음</div>
                   )}
-                  <p className={styles.sliderTextP}>
-                    {truncateText(item.placeName, 21)}
-                  </p>
+                  <p className={styles.sliderTextP}>{item.placeName}</p>
                   <p className={styles.sliderTextPDetail}>
                     <Image
                       src={locationIcon}
