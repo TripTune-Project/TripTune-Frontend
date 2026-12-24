@@ -9,5 +9,16 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <HomePageClient />;
+  return (
+    <>
+      <link
+        rel='preload'
+        href='/assets/images/메인화면/ocean_title.webp'
+        as='image'
+        type='image/webp'
+        fetchPriority='high'
+      />
+      <HomePageClient />
+    </>
+  );
 }
