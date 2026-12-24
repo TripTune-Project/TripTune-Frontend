@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Header from '@/app/header';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import styles from '@/styles/Layout.module.css';
+import { extendAuthCookies } from '@/utils/saveLocalContent';
 import { forgetPage } from '@/utils/rememberPage';
 import FooterLogoImage from '../../public/assets/images/로고/triptuneLogoWhite.png';
 
@@ -15,6 +16,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   // 간편 로그인 뒤에도 메인 페이지를 새로 불러오므로 이때 한 번이면 된다
   useEffect(() => {
+    extendAuthCookies();
     forgetPage();
   }, []);
 

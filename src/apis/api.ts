@@ -2,6 +2,7 @@
 import { refreshApi } from './Login/refreshApi';
 import Cookies from 'js-cookie';
 import { removeAuthCookies } from '@/utils/saveLocalContent';
+import { rememberPage } from '@/utils/rememberPage';
 
 // API 요청 옵션 인터페이스
 interface FetchOptions {
@@ -192,12 +193,6 @@ const fetchData = async <T>(
 
       // 401 에러인 경우, 토큰 갱신 후 재시도
       if (response.status === 401 && !isRetry) {
-        // 로그아웃 API 호출인 경우 토큰 갱신 시도하지 않음
-        if (endpoint === '/api/members/logout') {
-          removeAuthCookies();
-          return undefined as unknown as T;
-        }
-
         const token = Cookies.get('accessToken');
         // 토큰이 없는 경우 에러를 throw하여 컴포넌트에서 처리하도록 함
         if (!token) {
@@ -205,14 +200,26 @@ const fetchData = async <T>(
         }
 
         try {
-          await refreshApi();
-        } catch {
-          // 토큰 갱신 실패 시 로그인 페이지로 이동
+          await refreshApi(options?.signal);
+        } catch (error) {
+          // 서버에 연결하지 못했거나 서버 오류일 뿐이면 로그인은 유지한다
+          if (!(error instanceof ApiError) || error.status >= 500) throw error;
+
           removeAuthCookies();
-          window.location.href = '/Login';
-          throw new ApiError(data.message, response.status);
+          if (endpoint === '/api/members/logout') {
+            return undefined as unknown as T;
+          }
+          // 로그인 없이 볼 수 있는 여행지 조회는 토큰 없이 다시 요청하고, 나머지는 로그인 페이지로 이동
+          if (!endpoint.startsWith('/api/travels')) {
+            rememberPage();
+            // replace: 다른 계정으로 로그인한 뒤 뒤로 가기를 눌러도 이전 사용자의 화면이 나오지 않게 한다
+            window.location.replace('/Login');
+            throw new ApiError(data.message, response.status);
+          }
+          // 페이지에 머무르므로, 로그인이 풀린 것을 화면(useAuth)에 알린다
+          window.dispatchEvent(new Event('loggedOut'));
         }
-        // 토큰 갱신 성공 시 원래 요청 재시도 (여기서 난 오류로는 로그아웃시키지 않는다)
+        // 원래 요청 재시도 (여기서 난 오류로는 로그아웃시키지 않는다)
         return await fetchData<T>(method, endpoint, body, options, true);
       }
 

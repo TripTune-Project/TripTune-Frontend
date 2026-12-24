@@ -19,7 +19,6 @@ import useAuth from '@/hooks/useAuth';
  * - 네비게이션 메뉴 제공 (홈, A일정 만들기, 여행지 탐색, 마이페이지)
  * - 로그인/로그아웃 기능 제공
  * - 현재 페이지 표시 (활성 메뉴)
- * - 토큰 자동 갱신 기능
  */
 const Header = () => {
   const router = useRouter();
@@ -39,7 +38,7 @@ const Header = () => {
   const {
     isAuthenticated,
     isLoading,
-    updateAuthStatus,
+    checkAuth,
     nickname,
   } = useAuth();
 
@@ -54,7 +53,7 @@ const Header = () => {
   const handleLogout = async () => {
     closeModal();
     await logoutApi();
-    updateAuthStatus(false);
+    checkAuth();
     router.push('/');
   };
 

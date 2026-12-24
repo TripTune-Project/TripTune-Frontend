@@ -3,9 +3,14 @@
  * 갱신 실패 시 가는 /Login에서 시작한다
  * @jest-environment-options {"url": "https://localhost/Login"}
  */
+import { act, renderHook } from '@testing-library/react';
 import Cookies from 'js-cookie';
-import { ApiError, patch } from '@/apis/api';
+import { ApiError, get, patch } from '@/apis/api';
 import { logoutApi } from '@/apis/Login/logoutApi';
+import useAuth from '@/hooks/useAuth';
+import { rememberPage } from '@/utils/rememberPage';
+
+jest.mock('@/utils/rememberPage', () => ({ rememberPage: jest.fn() }));
 
 describe('fetchData 오류 응답', () => {
   it('409 응답은 상태 코드가 담긴 ApiError로 던진다 (일정 저장 version 충돌)', async () => {
@@ -66,8 +71,21 @@ describe('401 응답과 토큰 갱신', () => {
   });
   const expired = respond(401, { message: 'JWT 토큰이 만료되었습니다.' });
 
-  beforeEach(() => Cookies.set('accessToken', 'old'));
-  afterEach(() => Cookies.remove('accessToken'));
+  // 요청마다 보낸 토큰과 주소
+  const requests = () =>
+    (global.fetch as jest.Mock).mock.calls.map(([url, { headers }]) => [
+      url.replace(/^.*(?=\/api\/)/, ''),
+      headers.Authorization,
+    ]);
+
+  beforeEach(() => {
+    Cookies.set('accessToken', 'old');
+    Cookies.set('nickname', 'tester');
+  });
+  afterEach(() => {
+    Cookies.remove('accessToken');
+    Cookies.remove('nickname');
+  });
 
   it('갱신 요청이 401이면 다시 갱신하지 않고 로그아웃한다', async () => {
     global.fetch = jest
@@ -81,6 +99,23 @@ describe('401 응답과 토큰 갱신', () => {
     );
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(Cookies.get('accessToken')).toBeUndefined();
+    // 다시 로그인하면 보던 페이지로 돌아온다
+    expect(rememberPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('갱신을 기다리는 사이에 로그아웃했으면 다시 로그인시키지 않는다', async () => {
+    let answerRefresh: (response: object) => void = () => {};
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(expired)
+      .mockReturnValueOnce(new Promise((resolve) => (answerRefresh = resolve)));
+
+    const request = patch('/api/schedules/1', {});
+    await new Promise((resolve) => setTimeout(resolve)); // 갱신 요청이 나갔다
+    Cookies.remove('accessToken');
+    answerRefresh(respond(200, { data: { accessToken: 'new' } }));
+    await expect(request).rejects.toThrow('로그인이 필요한 서비스입니다.');
+    expect(Cookies.get('accessToken')).toBeUndefined();
   });
 
   it('갱신 뒤 재시도한 요청이 실패해도 로그인은 유지한다', async () => {
@@ -88,14 +123,104 @@ describe('401 응답과 토큰 갱신', () => {
       .fn()
       .mockResolvedValueOnce(expired)
       .mockResolvedValueOnce(
-        respond(200, { data: { accessToken: 'new', nickname: 'tester' } })
+        // 서버는 토큰만 돌려준다
+        respond(200, { data: { accessToken: 'new' } })
       )
       .mockResolvedValueOnce(respond(409, { message: '버전 충돌' }));
+    const setCookie = jest.spyOn(Cookies, 'set');
 
     await expect(patch('/api/schedules/1', {})).rejects.toMatchObject({
       status: 409,
       message: '버전 충돌',
     });
     expect(Cookies.get('accessToken')).toBe('new');
+    expect(Cookies.get('nickname')).toBe('tester');
+    // 토큰(1시간)보다 오래 남아야 만료된 뒤에도 401을 받고 갱신한다
+    expect(setCookie).toHaveBeenCalledWith(
+      'accessToken',
+      'new',
+      expect.objectContaining({ expires: 7 })
+    );
+    setCookie.mockRestore();
+  });
+
+  it.each([
+    ['연결 실패', () => Promise.reject(new Error('연결 실패'))],
+    ['서버 오류', async () => respond(500, { message: '서버 오류' })],
+  ])('%s로 갱신하지 못했으면 로그인은 유지한다', async (reason, refresh) => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(expired)
+      .mockImplementationOnce(refresh);
+
+    await expect(patch('/api/schedules/1', {})).rejects.toThrow(reason);
+    expect(Cookies.get('accessToken')).toBe('old');
+  });
+
+  it('로그인 없이 볼 수 있는 여행지는 갱신에 실패하면 토큰 없이 다시 요청하고, 로그인이 풀린 것을 화면에 알린다', async () => {
+    const { result: auth } = renderHook(() => useAuth());
+    expect(auth.current.isAuthenticated).toBe(true);
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(expired)
+      .mockResolvedValueOnce(expired)
+      .mockResolvedValueOnce(respond(200, { success: true }));
+
+    await act(() =>
+      expect(get('/api/travels/1', { requiresAuth: true })).resolves.toEqual({
+        success: true,
+      })
+    );
+    expect(requests()).toEqual([
+      ['/api/travels/1', 'Bearer old'],
+      ['/api/members/refresh', 'Bearer old'],
+      ['/api/travels/1', undefined],
+    ]);
+    expect(Cookies.get('accessToken')).toBeUndefined();
+    // 머무는 페이지에서 북마크 등을 누르면 로그인 창이 뜬다
+    expect(auth.current.isAuthenticated).toBe(false);
+  });
+
+  it('토큰이 만료된 뒤 로그아웃하면 갱신한 토큰으로 서버에 알린다', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(expired)
+      .mockResolvedValueOnce(respond(200, { data: { accessToken: 'new' } }))
+      .mockResolvedValueOnce(respond(200, { success: true }));
+
+    await logoutApi();
+    expect(requests()).toEqual([
+      ['/api/members/logout', 'Bearer old'],
+      ['/api/members/refresh', 'Bearer old'],
+      ['/api/members/logout', 'Bearer new'],
+    ]);
+    expect(Cookies.get('accessToken')).toBeUndefined();
+    expect(Cookies.get('nickname')).toBeUndefined();
+  });
+
+  it('갱신할 수 없는 상태에서 로그아웃해도 쿠키를 지운다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(expired);
+
+    await logoutApi();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(Cookies.get('accessToken')).toBeUndefined();
+  });
+
+  it('로그아웃 중 갱신 요청에 응답이 없어도 5초 뒤 로그아웃을 마친다', async () => {
+    jest.useFakeTimers();
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(expired)
+      .mockImplementationOnce(
+        (_url: string, { signal }: RequestInit) =>
+          new Promise((_, reject) =>
+            signal?.addEventListener('abort', () => reject(new Error('끊김')))
+          )
+      );
+
+    logoutApi();
+    await jest.advanceTimersByTimeAsync(5000);
+    jest.useRealTimers();
+    expect(Cookies.get('accessToken')).toBeUndefined();
   });
 });
