@@ -37,7 +37,7 @@ src/
   components/
     Common/    # 공통 컴포넌트 (NoResult, DataLoading, Pagination, 모달 등)
     Feature/   # 도메인 기능 컴포넌트 (Travel/, Schedule/ 등)
-  hooks/       # useAuth, useTravel, useSchedule, useMyPage, useDebounce, useGeolocation
+  hooks/       # useAuth, useTravel, useSchedule, useMyPage, useDebounce, useRunLater, useGeolocation
   store/       # Zustand: travelStore, scheduleStore, myPageBookMarkStore
   styles/      # CSS Modules
   types/       # 타입 정의

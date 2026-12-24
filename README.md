@@ -76,7 +76,7 @@ src/
   components/
     Common/          # NoResult, DataLoading, Pagination, 각종 모달 등
     Feature/         # Home / Travel / Schedule / MyPage / Login / Join
-  hooks/             # useAuth, useTravel, useSchedule, useMyPage, useDebounce, useGeolocation
+  hooks/             # useAuth, useTravel, useSchedule, useMyPage, useDebounce, useRunLater, useGeolocation
   store/             # travelStore, scheduleStore, myPageBookMarkStore (zustand)
   styles/            # CSS Modules
   types/             # 타입 정의
@@ -109,9 +109,9 @@ yarn cy:run          # Cypress 헤드리스
 ```
 
 - Jest: `ts-jest` + `jest-fixed-jsdom`, 대상은 `src/**/__tests__/**` 와 `src/**/*.{spec,test}.{ts,tsx}`.
-  현재 작성된 테스트는 `Button`, `api`, `scheduleStore` 세 파일이라 커버리지 임계치 80%는 아직 목표값입니다.
+  현재 작성된 테스트는 `Button`, `api`, `scheduleStore`, `validation`, `rememberPage`, `useRunLater`, `Chatting`, `LoginForm`, `ClientLayout`, `Travel/page`, `Schedule/[scheduleId]/page` 열한 파일이라 커버리지 임계치 80%는 아직 목표값입니다.
 - Cypress: `baseUrl`은 `http://localhost:5814`이므로 `yarn local`로 서버를 띄운 뒤 실행합니다.
-  스펙은 `cypress/e2e/**/*.cy.ts`(현재 `home.cy.ts`), 테스트 계정·데이터는 `cypress.env.json`에 둡니다.
+  스펙은 `cypress/e2e/**/*.cy.ts`(현재 `01-home`부터 `08-bookmark`까지 여덟 개), 테스트 계정·데이터는 `cypress.env.json`에 둡니다.
   실행 시 비디오는 `cypress/videos/`, 실패 스크린샷은 `cypress/screenshots/`에 저장됩니다.
 - MSW: `src/mocks/server.ts`의 핸들러가 `NEXT_PUBLIC_API_URL` 기준으로 동작하므로 환경 변수가 필요합니다.
 
