@@ -340,6 +340,52 @@ describe('여행 루트 클릭 이벤트', () => {
     expect(useTravelStore.getState().routeVersion).toBe(4);
   });
 
+  it('[+]/[-]를 빠르게 두 번 누르면 한 번만 요청한다', async () => {
+    jest.useFakeTimers();
+    const store = useTravelStore.getState();
+    await store.loadRoutes(1);
+    (deleteTravelRoute as jest.Mock).mockResolvedValue({
+      success: true,
+      data: { routeVersion: 4 },
+    });
+    mockServerRoutes(4);
+
+    const deleting = store.deletePlaceRoutes(1, 2);
+    store.deletePlaceRoutes(1, 2); // 응답 전
+    await deleting;
+    store.addRoute(1, 2); // 응답이 빨라 버튼이 [+]로 바뀐 뒤
+    expect(deleteTravelRoute).toHaveBeenCalledTimes(1);
+    expect(addTravelRoute).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(500);
+    (addTravelRoute as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+    store.addRoute(1, 2);
+    expect(addTravelRoute).toHaveBeenCalledTimes(1);
+
+    await jest.advanceTimersByTimeAsync(600);
+    store.addRoute(1, 2); // 0.5초가 지났어도 응답 전
+    expect(addTravelRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it('[-]로 같은 장소를 지우는 중에 페이지를 떠나도 나머지까지 지운다', async () => {
+    const store = useTravelStore.getState();
+    await store.loadRoutes(1);
+    (deleteTravelRoute as jest.Mock).mockImplementation(
+      async (_scheduleId, _routeId, routeVersion) => ({
+        success: true,
+        data: { routeVersion: routeVersion + 1 },
+      })
+    );
+
+    store.deletePlaceRoutes(1, 1);
+    store.resetTravelRoute();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect((deleteTravelRoute as jest.Mock).mock.calls).toEqual([
+      [1, 10, 3],
+      [1, 30, 4],
+    ]);
+  });
+
   it('페이지를 떠난 뒤에 온 응답은 다음에 연 일정에 섞이지 않는다', async () => {
     const store = useTravelStore.getState();
     let failAdding: (error: Error) => void = () => {};

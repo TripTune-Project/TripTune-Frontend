@@ -99,19 +99,36 @@ export const useTravelStore = create<TravelStore>((set, get) => {
   let routesBeforeDrag: Route[] | null = null;
   // 드래그 중이라 반영하지 않고 미뤄 둔 재조회가 있는지
   let reloadAfterDrag = false;
+  // [+]/[-] 요청이 끝나지 않은 장소
+  const busyPlaces = new Set<number>();
+
+  /**
+   * [+]/[-]를 빠르게 두 번 누르면 두 번째는 무시한다 (요청이 끝날 때까지, 적어도 0.5초)
+   * 같은 요청이 겹치면 409가 나고, 요청이 빨리 끝나면 그사이 반대로 바뀐 버튼이 눌려 되돌아간다
+   */
+  const oncePerPlace = async (
+    placeId: number,
+    changeRoute: () => Promise<void>
+  ) => {
+    if (busyPlaces.has(placeId)) return;
+    busyPlaces.add(placeId);
+    const halfSecond = new Promise((resolve) => setTimeout(resolve, 500));
+    await changeRoute();
+    halfSecond.then(() => busyPlaces.delete(placeId));
+  };
 
   /**
    * 여행 루트 변경 요청 공통 처리
    * - 편집 권한이 없으면 요청하지 않는다
    * - 성공하면 응답의 routeVersion을 바로 반영해, 내 요청으로 발행된 이벤트는 무시되게 한다
-   * - 지운 카드(deletedRouteId)도 이때 함께 뺀다. 재조회를 기다리면 그사이 놓은 순서에 지운 카드가 섞여 400이 된다
+   * - 지운 카드(deletedRouteIds)도 이때 함께 뺀다. 재조회를 기다리면 그사이 놓은 순서에 지운 카드가 섞여 400이 된다
    * - 실패(409 버전 충돌 포함)하면 메시지를 남긴다
    * - 성공·실패 모두 서버 루트를 다시 불러온다 (새 routeId, 최신 순서 반영)
    */
   const runRouteRequest = async (
     scheduleId: number,
     request: (routeVersion: number) => Promise<ApiResponse<RouteVersion>>,
-    deletedRouteId?: number
+    deletedRouteIds: number[] = []
   ) => {
     const denied = denyEdit(get());
     if (denied) {
@@ -123,12 +140,12 @@ export const useTravelStore = create<TravelStore>((set, get) => {
       const response = await untilLeave(request(get().routeVersion ?? 0));
       if (response.success) {
         const withoutDeleted = (routes: Route[]) =>
-          routes.filter(({ routeId }) => routeId !== deletedRouteId);
+          routes.filter(({ routeId }) => !deletedRouteIds.includes(routeId));
         routesBeforeDrag = routesBeforeDrag && withoutDeleted(routesBeforeDrag);
         set((state) => ({
           routeVersion: response.data?.routeVersion,
           // 지울 때만 바꾼다. 추가할 때 마커 목록을 새로 만들면 지도가 예전 마지막 장소로 움직인다
-          ...(deletedRouteId !== undefined &&
+          ...(deletedRouteIds.length > 0 &&
             withPlaces(withoutDeleted(state.travelRoute))),
         }));
       } else {
@@ -240,26 +257,42 @@ export const useTravelStore = create<TravelStore>((set, get) => {
     },
 
     addRoute: (scheduleId: number, placeId: number) =>
-      runRouteRequest(scheduleId, (routeVersion) =>
-        addTravelRoute(scheduleId, routeVersion, placeId)
+      oncePerPlace(placeId, () =>
+        runRouteRequest(scheduleId, (routeVersion) =>
+          addTravelRoute(scheduleId, routeVersion, placeId)
+        )
       ),
 
     deleteRoute: (scheduleId: number, routeId: number) =>
       runRouteRequest(
         scheduleId,
         (routeVersion) => deleteTravelRoute(scheduleId, routeId, routeVersion),
-        routeId
+        [routeId]
       ),
 
-    deletePlaceRoutes: async (scheduleId: number, placeId: number) => {
-      const routeIds = get()
-        .travelRoute.filter((route) => route.placeId === placeId)
-        .map((route) => route.routeId);
-      // ponytail: 한 건씩 순서대로 삭제 (매번 최신 routeVersion 사용). 같은 장소가 여러 번일 때만 요청이 늘어난다
-      for (const routeId of routeIds) {
-        await get().deleteRoute(scheduleId, routeId);
-      }
-    },
+    deletePlaceRoutes: (scheduleId: number, placeId: number) =>
+      oncePerPlace(placeId, () => {
+        const routeIds = get()
+          .travelRoute.filter((route) => route.placeId === placeId)
+          .map((route) => route.routeId);
+        return runRouteRequest(
+          scheduleId,
+          // ponytail: 한 건씩 순서대로 삭제 (매번 응답의 routeVersion 사용). 같은 장소가 여러 번일 때만 요청이 늘어난다
+          // 하나로 묶어, 도중에 페이지를 떠나도 나머지까지 지운다
+          async (routeVersion) => {
+            let response = { success: true, data: { routeVersion } };
+            for (const routeId of routeIds) {
+              response = await deleteTravelRoute(
+                scheduleId,
+                routeId,
+                response.data.routeVersion
+              );
+            }
+            return response;
+          },
+          routeIds
+        );
+      }),
 
     onMovePlace: (dragIndex: number, hoverIndex: number) =>
       set((state) => {
@@ -338,6 +371,7 @@ export const useTravelStore = create<TravelStore>((set, get) => {
     resetTravelRoute: () => {
       visit++;
       pendingRouteRequests = 0;
+      busyPlaces.clear();
       routesBeforeDrag = null;
       reloadAfterDrag = false;
       set({
