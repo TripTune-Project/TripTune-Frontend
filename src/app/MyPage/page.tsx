@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import LogoutModal from '@/components/Common/LogoutModal';
 import styles from '@/styles/Mypage.module.css';
 import Profile from '@/components/Feature/MyPage/Profile';
@@ -14,12 +13,19 @@ import DataLoading from '@/components/Common/DataLoading';
 import { logoutApi } from '@/apis/Login/logoutApi';
 import { useMyPage } from '@/hooks/useMyPage';
 
+const TAB_TITLES = {
+  profile: '프로필 관리 - MyPage',
+  account: '계정 관리 - MyPage',
+  bookmark: '북마크 조회 - MyPage',
+};
+
 const MyPage = () => {
   const router = useRouter();
   const { fetchUserData } = useMyPage();
   const { isAuthenticated, isLoading } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('profile');
+  const [activeTab, setActiveTab] =
+    useState<keyof typeof TAB_TITLES>('profile');
 
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
@@ -43,39 +49,10 @@ const MyPage = () => {
     return <LoginModal />;
   }
 
-  const getMetaTags = () => {
-    switch (activeTab) {
-      case 'profile':
-        return {
-          title: '프로필 관리 - MyPage',
-          description: '사용자 프로필 정보를 관리하세요.',
-        };
-      case 'account':
-        return {
-          title: '계정 관리 - MyPage',
-          description: '계정 설정 및 정보를 확인하세요.',
-        };
-      case 'bookmark':
-        return {
-          title: '북마크 조회 - MyPage',
-          description: '저장한 북마크를 확인하세요.',
-        };
-      default:
-        return {
-          title: 'MyPage',
-          description: 'MyPage를 관리하세요.',
-        };
-    }
-  };
-
-  const metaTags = getMetaTags();
-
   return (
     <div className={styles.mainContainer}>
-      <Head>
-        <title>{metaTags.title}</title>
-        <meta name='description' content={metaTags.description} />
-      </Head>
+      {/* key로 새로 만들어야 layout의 제목보다 앞에 들어가 브라우저 탭에 보인다 */}
+      <title key={activeTab}>{TAB_TITLES[activeTab]}</title>
       <div className={styles.mypageBox}>
         <div className={styles.flexColumnDb}>
           <span

@@ -12,8 +12,14 @@ const notoSansKR = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.triptune.co.kr'),
   title: 'TripTune',
   description: 'TripTune은 여행자들을 위한 일정 플랫폼 서비스 입니다.',
+  // 링크 미리보기의 제목·설명은 각 페이지의 title·description을 그대로 쓴다
+  openGraph: {
+    images: '/assets/images/로고/triptuneLogo.png',
+    url: './',
+  },
   icons: {
     icon: '/assets/favicon.ico',
     apple: '/assets/icons/icon-192.png',
