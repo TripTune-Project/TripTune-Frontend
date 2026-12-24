@@ -1085,7 +1085,6 @@
 
 .deleteZone {
     position: relative;
-    z-index: 1000;
     margin-left: 36px;
     margin-right: 35px; /* 470px 패널에서 폭 399px (Figma) */
     margin-top: 20px;
@@ -2027,12 +2026,17 @@
         color: #ffffff;
     }
 
+    /* 지도 안의 z-index를 이 칸에 가둬, z-index 없는 서랍이 지도 위에 그려지게 한다 */
+    .centerSection {
+        isolation: isolate;
+    }
+
+    /* z-index를 주면 안쪽 알림이 헤더 뒤로 숨는다 */
     .rightSection {
         position: absolute;
         top: 0;
         right: 0;
         bottom: 0;
-        z-index: 5;
         width: 340px;
         box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
         transform: translateX(100%);

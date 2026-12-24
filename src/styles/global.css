@@ -161,6 +161,14 @@ body::-webkit-scrollbar {
   height: 0;
 }
 
+/* MUI 상단 중앙 알림은 left: 50%라 폭이 화면 절반까지만 늘어나 긴 문구가 두 줄이 된다 */
+@media (min-width: 600px) {
+  .MuiSnackbar-anchorOriginTopCenter {
+    width: max-content;
+    max-width: calc(100% - 48px);
+  }
+}
+
 /* 캘린더 글로벌 적용 */
 .react-datepicker {
   border: none !important;

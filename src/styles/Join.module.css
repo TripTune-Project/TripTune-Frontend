@@ -26,7 +26,7 @@
 
 .joinContainer {
     position: relative;
-    z-index: 1;
+    /* z-index를 주면 안쪽 알림·모달이 모바일 헤더 뒤로 숨는다 */
     width: min(550px, calc(100% - 32px));
     height: auto;
     min-height: 630px;
