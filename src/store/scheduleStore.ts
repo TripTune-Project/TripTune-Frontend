@@ -43,6 +43,9 @@ interface TravelStore {
   // 드래그 중 로컬 순서만 바꾼다 (서버 반영은 놓는 순간 saveRouteOrder)
   onMovePlace: (dragIndex: number, hoverIndex: number) => void;
   saveRouteOrder: (scheduleId: number) => Promise<void>;
+  // 드래그 시작·끝. 그 사이에 온 다른 참석자의 변경은 드래그가 끝난 뒤에 반영한다
+  startDrag: () => void;
+  endDrag: (scheduleId: number, dropped: boolean) => Promise<void>;
 
   // 일정 세부 정보 관리
   setScheduleDetail: (schedule: Schedule) => void;
@@ -61,21 +64,37 @@ interface TravelStore {
 const denyEdit = (state: TravelStore) =>
   state.canEdit ? null : { editDeniedAt: Date.now() };
 
+// 지도 마커와 검색 목록의 [+]/[-]가 여행 루트와 어긋나지 않게 항상 함께 바꾼다
+const withPlaces = (travelRoute: Route[]) => ({
+  travelRoute,
+  addedPlaces: travelRoute.map(({ placeId, latitude, longitude }) => ({
+    placeId,
+    lat: latitude,
+    lng: longitude,
+  })),
+});
+
 // Zustand로 여행 상태 저장소 생성
 export const useTravelStore = create<TravelStore>((set, get) => {
   // 응답을 기다리는 내 여행 루트 요청 수 (화면 갱신이 필요 없어 상태에 두지 않는다)
   let pendingRouteRequests = 0;
+  // 드래그를 시작할 때의 여행 루트 (드래그 중이 아니면 null)
+  let routesBeforeDrag: Route[] | null = null;
+  // 드래그 중이라 반영하지 않고 미뤄 둔 재조회가 있는지
+  let reloadAfterDrag = false;
 
   /**
    * 여행 루트 변경 요청 공통 처리
    * - 편집 권한이 없으면 요청하지 않는다
    * - 성공하면 응답의 routeVersion을 바로 반영해, 내 요청으로 발행된 이벤트는 무시되게 한다
+   * - 지운 카드(deletedRouteId)도 이때 함께 뺀다. 재조회를 기다리면 그사이 놓은 순서에 지운 카드가 섞여 400이 된다
    * - 실패(409 버전 충돌 포함)하면 메시지를 남긴다
    * - 성공·실패 모두 서버 루트를 다시 불러온다 (새 routeId, 최신 순서 반영)
    */
   const runRouteRequest = async (
     scheduleId: number,
-    request: (routeVersion: number) => Promise<ApiResponse<RouteVersion>>
+    request: (routeVersion: number) => Promise<ApiResponse<RouteVersion>>,
+    deletedRouteId?: number
   ) => {
     const denied = denyEdit(get());
     if (denied) {
@@ -86,7 +105,15 @@ export const useTravelStore = create<TravelStore>((set, get) => {
     try {
       const response = await request(get().routeVersion ?? 0);
       if (response.success) {
-        set({ routeVersion: response.data?.routeVersion });
+        const withoutDeleted = (routes: Route[]) =>
+          routes.filter(({ routeId }) => routeId !== deletedRouteId);
+        routesBeforeDrag = routesBeforeDrag && withoutDeleted(routesBeforeDrag);
+        set((state) => ({
+          routeVersion: response.data?.routeVersion,
+          // 지울 때만 바꾼다. 추가할 때 마커 목록을 새로 만들면 지도가 예전 마지막 장소로 움직인다
+          ...(deletedRouteId !== undefined &&
+            withPlaces(withoutDeleted(state.travelRoute))),
+        }));
       } else {
         set({
           routeError: {
@@ -158,15 +185,24 @@ export const useTravelStore = create<TravelStore>((set, get) => {
           return;
 
         allRoutes.sort((a, b) => a.routeOrder - b.routeOrder);
-        set({
-          travelRoute: allRoutes,
-          routeVersion,
-          addedPlaces: allRoutes.map((route) => ({
-            placeId: route.placeId,
-            lat: route.latitude,
-            lng: route.longitude,
-          })),
-        });
+
+        if (routesBeforeDrag) {
+          // 다른 참석자의 변경: 지금 덮어쓰면 옮기던 순서가 사라지고, 놓는 순간 서버 순서가 그대로 저장된다.
+          // 미뤄 두면 version이 예전 그대로라 서버가 409로 알려 준다
+          if (routeVersion !== get().routeVersion) {
+            reloadAfterDrag = true;
+            return;
+          }
+          // 끌기 직전에 한 내 추가·삭제: version은 이미 올랐으므로 목록도 맞춰야 저장이 400이 되지 않는다.
+          // 옮기던 순서는 그대로 두고, 지운 카드는 빼고 새 카드는 뒤에 붙인다
+          routesBeforeDrag = allRoutes;
+          const order = get().travelRoute.map((route) => route.routeId);
+          const rank = ({ routeId }: Route) =>
+            order.includes(routeId) ? order.indexOf(routeId) : order.length;
+          allRoutes = [...allRoutes].sort((a, b) => rank(a) - rank(b));
+        }
+
+        set({ routeVersion, ...withPlaces(allRoutes) });
       } catch (error) {
         console.error('[여행 경로 가져오기] 오류 발생:', error);
       }
@@ -186,8 +222,10 @@ export const useTravelStore = create<TravelStore>((set, get) => {
       ),
 
     deleteRoute: (scheduleId: number, routeId: number) =>
-      runRouteRequest(scheduleId, (routeVersion) =>
-        deleteTravelRoute(scheduleId, routeId, routeVersion)
+      runRouteRequest(
+        scheduleId,
+        (routeVersion) => deleteTravelRoute(scheduleId, routeId, routeVersion),
+        routeId
       ),
 
     deletePlaceRoutes: async (scheduleId: number, placeId: number) => {
@@ -218,6 +256,25 @@ export const useTravelStore = create<TravelStore>((set, get) => {
           get().travelRoute.map((route) => route.routeId)
         )
       ),
+
+    startDrag: () => {
+      routesBeforeDrag = get().travelRoute;
+    },
+
+    endDrag: async (scheduleId: number, dropped: boolean) => {
+      // 목록·삭제 영역 밖에 놓았거나 그사이 편집 권한이 없어졌으면 저장되지 않으므로 화면 순서를 되돌린다
+      if (routesBeforeDrag && (!dropped || !get().canEdit)) {
+        set({ travelRoute: routesBeforeDrag });
+      }
+      routesBeforeDrag = null;
+
+      const shouldReload = reloadAfterDrag;
+      reloadAfterDrag = false;
+      // 놓으면서 나간 저장 요청이 있으면 응답 뒤에 다시 불러오므로 건너뛴다
+      if (shouldReload && pendingRouteRequests === 0) {
+        await get().loadRoutes(scheduleId);
+      }
+    },
 
     // 일정 세부 정보를 설정
     setScheduleDetail: (schedule: Schedule) =>
@@ -253,7 +310,9 @@ export const useTravelStore = create<TravelStore>((set, get) => {
       }),
 
     // 여행 루트 초기화
-    resetTravelRoute: () =>
+    resetTravelRoute: () => {
+      routesBeforeDrag = null;
+      reloadAfterDrag = false;
       set({
         addedPlaces: [],
         travelRoute: [],
@@ -261,6 +320,7 @@ export const useTravelStore = create<TravelStore>((set, get) => {
         routeError: null,
         canEdit: true,
         attendeesUpdatedAt: 0,
-      }),
+      });
+    },
   };
 });

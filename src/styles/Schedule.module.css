@@ -1972,6 +1972,8 @@
     padding: 32px 0 10px 20px; /* Figma 탭 하단 ~ 첫 루트 카드 32.13px (7/12 회의) */
     list-style: none;
     margin-left: 23px;
+    /* 끌어서 순서가 바뀔 때 브라우저가 카드를 따라 스크롤을 옮기면 엉뚱한 자리에 저장된다 */
+    overflow-anchor: none;
 }
 
 /* 일정 편집: 모바일(767px 이하)에서만 보이는 일정/지도/채팅 탭 바 */
