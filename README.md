@@ -72,7 +72,7 @@ src/
     api.ts           # 공통 설정
   app/               # App Router
     Travel/[placeId] Schedule/[scheduleId] MyPage/ Join/ Login/ Find/
-    layout.tsx header.tsx page.tsx 404.tsx 500.tsx
+    layout.tsx header.tsx page.tsx error.tsx not-found.tsx
   components/
     Common/          # NoResult, DataLoading, Pagination, 각종 모달 등
     Feature/         # Home / Travel / Schedule / MyPage / Login / Join
