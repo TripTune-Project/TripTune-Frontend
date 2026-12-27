@@ -1818,6 +1818,16 @@
     margin-top: 20px;
 }
 
+.retryButton {
+    padding: 10px;
+    border: none;
+    background: none;
+    color: #666;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .sendButton:disabled {
     background-color: #cccccc;
     cursor: not-allowed;
@@ -1935,6 +1945,7 @@
 }
 
 .noResults {
+    flex: 1; /* 부모가 space-between이라, 남은 높이를 채우지 않으면 패널 바닥에 붙는다 */
     display: flex;
     flex-direction: column;
     align-items: center;

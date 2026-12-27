@@ -205,24 +205,6 @@ const TravelPageContent = () => {
     }
   };
 
-  // 특수문자를 제외한 입력만 허용 (띄어쓰기는 허용)
-  const handleSearchInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const input = event.target.value;
-    const regex = /^[ㄱ-ㅎㅏ-ㅣ가-힣a-zA-Z0-9 ]*$/;
-
-    if (regex.test(input)) {
-      setSearchTerm(input);
-    } else {
-      setAlertMessage(
-        '특수문자는 사용할 수 없습니다. 다른 검색어를 입력해 주세요.'
-      );
-      setAlertSeverity('warning');
-      setAlertOpen(true);
-    }
-  };
-
   // 검색 입력 포커스 해제 핸들러
   const handleSearchInputBlur = () => {
     if (searchTerm.trim() === '') {
@@ -345,7 +327,7 @@ const TravelPageContent = () => {
                   type='text'
                   placeholder='원하는 여행지를 검색하세요.'
                   value={searchTerm}
-                  onChange={handleSearchInputChange}
+                  onChange={(event) => setSearchTerm(event.target.value)}
                   onKeyPress={handleSearchKeyPress}
                   onBlur={handleSearchInputBlur}
                   className={styles.input}
@@ -444,7 +426,13 @@ const TravelPageContent = () => {
                     );
                   })
                 ) : (
-                  <NoResultLayout />
+                  <NoResultLayout
+                    description={
+                      isSearching && searchData?.success === false
+                        ? searchData.message
+                        : undefined
+                    }
+                  />
                 )}
               </ul>
               {places && places.length > 0 && totalPages > 0 && (

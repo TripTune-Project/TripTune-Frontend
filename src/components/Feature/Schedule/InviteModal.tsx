@@ -171,9 +171,14 @@ const InviteModal = ({ isOpen, onClose }: InviteModalProps) => {
   };
 
   const handlePermissionChange = async (
-    { attendeeId, nickname }: Attendee,
+    { attendeeId, nickname, permission }: Attendee,
     newPermission: string
   ) => {
+    // 이미 가진 권한이면 메뉴만 닫는다 (참석자 메뉴에는 자기 권한이 표시용으로 들어 있다)
+    if (newPermission === permission) {
+      setDropdownStates({});
+      return;
+    }
     if (newPermission === 'QUIT') {
       setDropdownStates({});
       setConfirming({

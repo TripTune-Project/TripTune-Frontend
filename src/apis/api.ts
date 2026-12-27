@@ -25,6 +25,9 @@ export class ApiError extends Error {
   }
 }
 
+const UNREACHABLE_MESSAGE =
+  '서버와 연결할 수 없습니다. 잠시 후 다시 시도해주세요.';
+
 // 오류 타입 분류
 enum ErrorType {
   NEED_LOGIN, // 로그인 필요
@@ -173,7 +176,11 @@ const fetchData = async <T>(
   }
 
   try {
-    const response = await fetch(url, requestOptions);
+    const response = await fetch(url, requestOptions).catch((error) => {
+      // 연결에 실패하면 브라우저가 'Failed to fetch' 같은 영어 문구(TypeError)를 던진다.
+      // 요청을 끊은 경우(AbortError)는 그대로 던진다
+      throw error instanceof TypeError ? new Error(UNREACHABLE_MESSAGE) : error;
+    });
 
     // 응답을 JSON으로 파싱
     // 서버 미연결/점검, 프록시 오류 등으로 HTML(`<!DOCTYPE ...`)이 내려오면
@@ -182,7 +189,7 @@ const fetchData = async <T>(
     try {
       data = await response.json();
     } catch {
-      throw new Error('서버와 연결할 수 없습니다. 잠시 후 다시 시도해주세요.');
+      throw new Error(UNREACHABLE_MESSAGE);
     }
 
     // 응답 성공 여부 확인

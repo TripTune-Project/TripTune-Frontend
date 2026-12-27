@@ -11,7 +11,7 @@ import Portal from '@mui/material/Portal';
  * HomePageSearch 컴포넌트 - 홈페이지 검색 기능 구현
  * 주요 기능:
  * - 여행지 검색 입력 필드 및 검색 버튼 제공
- * - 검색어 입력 시 유효성 검사 수행
+ * - 검색어가 비어 있으면 알림 표시
  * - 검색 결과로 Travel 페이지로 이동
  */
 const HomePageSearch = () => {
@@ -62,28 +62,6 @@ const HomePageSearch = () => {
   };
 
   /**
-   * 검색어 입력 변경 핸들러
-   * 특수문자를 제외한 한글, 영문, 숫자만 허용
-   * @param event 입력 이벤트 객체
-   */
-  const handleSearchInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const input = event.target.value;
-    const regex = /^[ㄱ-ㅎㅏ-ㅣ가-힣a-zA-Z0-9 ]*$/;
-
-    if (regex.test(input)) {
-      setSearchTerm(input);
-    } else {
-      setAlertMessage(
-        '특수문자는 사용할 수 없습니다. 다른 검색어를 입력해 주세요.'
-      );
-      setAlertSeverity('warning');
-      setAlertOpen(true);
-    }
-  };
-
-  /**
    * 키보드 입력 핸들러
    * Enter 키 입력 시 검색 수행
    * @param event 키보드 이벤트 객체
@@ -104,7 +82,7 @@ const HomePageSearch = () => {
           type='text'
           placeholder='원하는 여행지를 검색해보세요.'
           value={searchTerm}
-          onChange={handleSearchInputChange}
+          onChange={(event) => setSearchTerm(event.target.value)}
           onKeyPress={handleSearchKeyPress}
           className={styles.searchInput}
         />

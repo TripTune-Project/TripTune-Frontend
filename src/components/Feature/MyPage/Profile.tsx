@@ -36,6 +36,7 @@ const Profile = () => {
     register,
     handleSubmit,
     setValue,
+    resetField,
     formState: { errors },
   } = useForm({
     mode: 'onChange',
@@ -100,7 +101,7 @@ const Profile = () => {
 
   const handleCancel = () => {
     setIsEditing(false);
-    setValue('nickname', tempNickname);
+    resetField('nickname', { defaultValue: tempNickname }); // 값과 오류 문구를 함께 되돌린다
   };
 
   const handleSave = async (data: { nickname: string }) => {

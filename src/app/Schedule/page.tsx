@@ -41,6 +41,10 @@ export default function SchedulePage() {
     null,
   );
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  // 나가기 확인 창에서 물어보는 중인 일정 (나가면 되돌릴 수 없다)
+  const [leavingScheduleId, setLeavingScheduleId] = useState<number | null>(
+    null,
+  );
   const [searchKeyword, setSearchKeyword] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'all' | 'share'>('all');
@@ -61,6 +65,8 @@ export default function SchedulePage() {
 
   const handleSearchClick = () => {
     if (searchKeyword.trim()) {
+      // 이미 검색 중이면 자동 조회가 없으므로 직접 다시 조회한다 (실패한 뒤 다시 누른 경우)
+      if (isSearching) refetchSearch();
       setIsSearching(true);
     } else {
       setIsSearching(false);
@@ -87,9 +93,12 @@ export default function SchedulePage() {
 
   const {
     data: searchData,
+    error: searchError,
     fetchNextPage: fetchNextSearchPage,
     hasNextPage: hasNextSearchPage,
     isFetchingNextPage: isFetchingNextSearchPage,
+    isFetchNextPageError: isNextSearchPageError,
+    refetch: refetchSearch,
   } = useScheduleListSearch(searchKeyword, selectedTab, isSearching && !!isAuthenticated);
 
   const fetchNextPage = isSearching
@@ -110,10 +119,18 @@ export default function SchedulePage() {
       ? isFetchingNextAllPage
       : isFetchingNextSharedPage;
 
+  // 바닥이 보이는 채로 실패하면 끝없이 다시 요청하게 되므로, 멈추고 다시 시도 버튼을 보여준다
+  const isNextPageError = isSearching && isNextSearchPageError;
+
   useEffect(() => {
     const handleObserver = (entries: IntersectionObserverEntry[]) => {
       const [entry] = entries;
-      if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) {
+      if (
+        entry.isIntersecting &&
+        hasNextPage &&
+        !isFetchingNextPage &&
+        !isNextPageError
+      ) {
         fetchNextPage();
       }
     };
@@ -135,7 +152,7 @@ export default function SchedulePage() {
       }
       observer.disconnect();
     };
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isSearching, selectedTab]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isNextPageError, isSearching, selectedTab]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -245,7 +262,7 @@ export default function SchedulePage() {
     if (!scheduleListData || scheduleListData.length === 0 || !scheduleListData[0]?.data) {
       // ✅ 검색 모드일 경우 NoResultLayout
       if (isSearching) {
-        return <NoResultLayout />;
+        return <NoResultLayout description={searchError?.message} />;
       }
 
       return (
@@ -270,7 +287,7 @@ export default function SchedulePage() {
 
     if (allSchedules.length === 0) {
       if (isSearching) {
-        return <NoResultLayout />;
+        return <NoResultLayout description={searchError?.message} />;
       }
 
       return (
@@ -321,7 +338,7 @@ export default function SchedulePage() {
                   <button
                     className={styles.leaveButton}
                     onClick={() =>
-                      handleLeaveSchedule(schedule.scheduleId as number)
+                      setLeavingScheduleId(schedule.scheduleId as number)
                     }
                   >
                     일정 나가기
@@ -465,6 +482,14 @@ export default function SchedulePage() {
         >
           {isFetchingNextPage ? (
             <DataLoading />
+          ) : isNextPageError ? (
+            <button
+              type="button"
+              className={styles.retryButton}
+              onClick={() => fetchNextPage()}
+            >
+              일정을 더 불러오지 못했습니다. 다시 시도
+            </button>
           ) : (
             hasNextPage && <div style={{ padding: '20px', textAlign: 'center' }}>더 많은 일정을 불러오려면 스크롤하세요</div>
           )}
@@ -475,6 +500,17 @@ export default function SchedulePage() {
             message={MODAL_MESSAGES.confirmDeleteSchedule}
             onClose={() => setIsDeleteModalOpen(false)}
             onConfirm={handleDeleteConfirmation}
+          />
+        )}
+        {leavingScheduleId && (
+          <ConfirmModal
+            isOpen
+            message={MODAL_MESSAGES.confirmLeaveSchedule}
+            onClose={() => setLeavingScheduleId(null)}
+            onConfirm={() => {
+              setLeavingScheduleId(null);
+              handleLeaveSchedule(leavingScheduleId);
+            }}
           />
         )}
         {isModalOpen && (
