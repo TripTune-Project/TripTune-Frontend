@@ -729,6 +729,44 @@
         width: 64px;
         flex-shrink: 0;
     }
+
+    /* 추천 여행 테마·인기 여행지: 카드 상자 없이 사진과 글만 보여 준다 (야놀자 참고).
+       여행지 사진은 대부분 가로라서 세로로 자르면 절반이 잘려 정사각형으로 둔다 */
+    .imgSliderContainer {
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .sliderImg,
+    .noImage {
+        height: auto;
+        aspect-ratio: 1 / 1;
+        border-radius: 20px 0 20px 0;
+        font-size: 13px;
+    }
+
+    .sliderTextP,
+    .sliderTextPDetail {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        margin: 8px 2px 0;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .sliderTextPDetail {
+        margin-top: 4px;
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    .sliderTextPDetail img {
+        display: none;
+    }
 }
 
 /* 일반 스마트폰 375~599 */
@@ -811,11 +849,6 @@
 
     .imgSliderContainer {
         margin-top: 24px;
-    }
-
-    .sliderImg,
-    .noImage {
-        height: 170px;
     }
 }
 
