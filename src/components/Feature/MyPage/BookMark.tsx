@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Pagination from '@/components/Common/Pagination';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -23,10 +23,18 @@ const BookMark = () => {
   const [alertOpen, setAlertOpen] = useState<boolean>(false);
   const [alertMessage, setAlertMessage] = useState<string>('');
   
-  const { data: myPageBookMarkData, isLoading, refetch } = useMyPageBookMarkList(
+  const { data: myPageBookMarkData, isLoading, isFetching, refetch } = useMyPageBookMarkList(
     currentPage,
     sort
   );
+
+  // 북마크가 줄어 보던 쪽이 없어지면 마지막 쪽으로 옮긴다 (빈 쪽에는 쪽 번호가 없어 돌아갈 수 없다)
+  const totalPages = myPageBookMarkData?.data?.totalPages ?? 0;
+  useEffect(() => {
+    // 다시 조회하는 동안에는 캐시에 남은 예전 쪽수일 수 있어 기다린다
+    if (!isFetching && totalPages && currentPage > totalPages)
+      setCurrentPage(totalPages);
+  }, [isFetching, totalPages, currentPage, setCurrentPage]);
 
   const handleDetailClick = (placeId: number) => {
     router.push(`/Travel/${placeId}`);
@@ -55,7 +63,6 @@ const BookMark = () => {
   }
 
   const places: BookmarkPlace[] = myPageBookMarkData?.data?.content || [];
-  const totalPages = myPageBookMarkData?.data?.totalPages ?? 0;
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);

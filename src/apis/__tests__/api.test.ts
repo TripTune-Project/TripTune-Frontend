@@ -7,10 +7,15 @@ import { act, renderHook } from '@testing-library/react';
 import Cookies from 'js-cookie';
 import { ApiError, get, patch } from '@/apis/api';
 import { logoutApi } from '@/apis/Login/logoutApi';
+import { fetchTravelListSearch } from '@/apis/Travel/travelApi';
 import useAuth from '@/hooks/useAuth';
 import { rememberPage } from '@/utils/rememberPage';
 
 jest.mock('@/utils/rememberPage', () => ({ rememberPage: jest.fn() }));
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe('fetchData 오류 응답', () => {
   it('409 응답은 상태 코드가 담긴 ApiError로 던진다 (일정 저장 version 충돌)', async () => {
@@ -45,12 +50,41 @@ describe('fetchData 오류 응답', () => {
       '요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.'
     );
   });
+
+  it('서버에 연결하지 못하면 브라우저의 영어 문구 대신 안내를 담는다', async () => {
+    global.fetch = jest
+      .fn()
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(get('/api/schedules')).rejects.toThrow(
+      '서버와 연결할 수 없습니다. 잠시 후 다시 시도해주세요.'
+    );
+  });
+
+  it('여행지 검색은 서버가 거절한 이유를 결과에 담는다', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ message: '쓸 수 없는 검색어입니다.' }),
+    });
+
+    await expect(
+      fetchTravelListSearch(
+        { keyword: '100%', latitude: 37, longitude: 127 },
+        1
+      )
+    ).resolves.toMatchObject({
+      success: false,
+      message: '쓸 수 없는 검색어입니다.',
+    });
+  });
 });
 
 describe('로그아웃', () => {
   it('서버가 응답하지 않으면 5초 뒤 요청을 끊고, 그때 쿠키를 지운다', async () => {
     jest.useFakeTimers();
     Cookies.set('accessToken', 'old');
+    Cookies.set('nickname', '행복한탐험가');
     global.fetch = jest.fn(
       (_url: string, { signal }: any) =>
         new Promise((_, reject) => {
@@ -69,9 +103,9 @@ describe('로그아웃', () => {
       expect.stringMatching(/\/api\/members\/logout$/),
       expect.objectContaining({
         headers: expect.objectContaining({ Authorization: 'Bearer old' }),
+        body: '{}', // 누구인지는 토큰으로 알 수 있으므로 닉네임은 보내지 않는다
       })
     );
-    jest.useRealTimers();
   });
 });
 
@@ -232,7 +266,6 @@ describe('401 응답과 토큰 갱신', () => {
 
     logoutApi();
     await jest.advanceTimersByTimeAsync(5000);
-    jest.useRealTimers();
     expect(Cookies.get('accessToken')).toBeUndefined();
   });
 });

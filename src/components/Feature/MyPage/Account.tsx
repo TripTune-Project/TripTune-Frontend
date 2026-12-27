@@ -44,7 +44,7 @@ const Account = () => {
     'success' | 'error' | 'warning' | 'info'
   >('info');
 
-  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [verifiedEmail, setVerifiedEmail] = useState('');
 
   const handleAlertClose = (
     event?: React.SyntheticEvent | Event,
@@ -114,7 +114,7 @@ const Account = () => {
       setAlertMessage('이메일 인증이 성공적으로 완료되었습니다.');
       setAlertSeverity('success');
       setAlertOpen(true);
-      setIsEmailVerified(true);
+      setVerifiedEmail(data.email);
     } catch (error: any) {
       console.error('이메일 인증 확인 실패:', error.message);
       setAlertMessage(error.message || '이메일 인증 확인에 실패했습니다.');
@@ -196,6 +196,8 @@ const Account = () => {
   };
 
   const email = watch('email');
+  // 인증은 그 주소에만 유효하므로, 주소를 바꾸면 다시 받아야 한다
+  const isEmailVerified = !!email && email === verifiedEmail;
   const verificationCode = watch('verificationCode');
   const nowPassword = watch('nowPassword');
   const newPassword = watch('newPassword');

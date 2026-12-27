@@ -6,10 +6,13 @@ import AlertIcon from '../../../public/assets/images/여행지 탐색/홈화면/
 interface NoResultLayoutProps {
   // 호출부에서 컨테이너 크기를 직접 지정할 때 사용 (예: 일정 편집 사이드바의 좁은 검색 패널)
   containerStyle?: React.CSSProperties;
+  // 검색에 실패한 이유 (서버가 보낸 문구). 있으면 철자 안내 대신 보여준다
+  description?: string;
 }
 
 export default function NoResultLayout({
   containerStyle,
+  description,
 }: NoResultLayoutProps = {}) {
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
   const isTravelPage = pathname.includes('/Travel');
@@ -93,7 +96,7 @@ export default function NoResultLayout({
       <div style={styles.noBookmark}>
         {isBookmarkPage
           ? '관심있는 여행지의 북마크를 추가해보세요!'
-          : '검색어의 철자와 띄어쓰기가 정확한지 확인해주세요.'}
+          : description || '검색어의 철자와 띄어쓰기가 정확한지 확인해주세요.'}
       </div>
     </div>
   );

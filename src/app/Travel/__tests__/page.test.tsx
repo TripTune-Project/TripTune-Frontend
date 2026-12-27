@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import TravelPage from '@/app/Travel/page';
 import useAuth from '@/hooks/useAuth';
 import { useTravelStore } from '@/store/travelStore';
@@ -12,24 +12,51 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@/hooks/useAuth', () => jest.fn());
 jest.mock('@/hooks/useGeolocation', () => () => ({}));
-const mockQuery = { isLoading: false, refetch: async () => undefined };
+const mockQuery: { isLoading: boolean; refetch: () => void; data?: object } = {
+  isLoading: false,
+  refetch: async () => undefined,
+};
 jest.mock('@/hooks/useTravel', () => ({
   useTravelListByLocation: () => mockQuery,
   useTravelListSearch: () => mockQuery,
 }));
-jest.mock('@/components/Common/NoResult', () => () => null);
+jest.mock(
+  '@/components/Common/NoResult',
+  () =>
+    ({ description }: { description?: string }) =>
+      description ?? null
+);
 jest.mock('@/components/Feature/Travel/SearchPlacesMap', () => () => null);
 
-describe('로그인하러 가기 전에 보던 검색', () => {
-  const { setSearchTerm } = useTravelStore.getState();
-  const open = async (isAuthenticated: boolean) => {
-    (useAuth as jest.Mock).mockReturnValue({ isAuthenticated });
-    const page = render(<TravelPage />);
-    await act(async () => {});
-    return page;
-  };
-  const searchBox = () => screen.getByPlaceholderText(/원하는 여행지/);
+const { setSearchTerm } = useTravelStore.getState();
+const open = async (isAuthenticated: boolean) => {
+  (useAuth as jest.Mock).mockReturnValue({ isAuthenticated });
+  const page = render(<TravelPage />);
+  await act(async () => {});
+  return page;
+};
+const searchBox = () => screen.getByPlaceholderText(/원하는 여행지/);
 
+it('검색어에 특수문자를 쓸 수 있다', async () => {
+  await open(false);
+  fireEvent.change(searchBox(), { target: { value: '100% & #1' } });
+  expect(searchBox()).toHaveValue('100% & #1');
+});
+
+it('검색에 실패하면 서버가 알려 준 이유를 보여주고, 검색어를 지우면 없앤다', async () => {
+  mockQuery.data = { success: false, message: '쓸 수 없는 검색어입니다.' };
+  await open(false);
+  fireEvent.change(searchBox(), { target: { value: '100%' } });
+  fireEvent.click(screen.getByRole('button', { name: '검색' }));
+  expect(screen.getByText('쓸 수 없는 검색어입니다.')).toBeInTheDocument();
+
+  fireEvent.change(searchBox(), { target: { value: '' } });
+  fireEvent.blur(searchBox());
+  expect(screen.queryByText('쓸 수 없는 검색어입니다.')).toBeNull();
+  mockQuery.data = undefined;
+});
+
+describe('로그인하러 가기 전에 보던 검색', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/Travel');
     setSearchTerm('경복궁');

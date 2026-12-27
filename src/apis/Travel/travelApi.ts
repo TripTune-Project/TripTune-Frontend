@@ -68,7 +68,11 @@ export const fetchTravelListSearch = async (
     return {
       success: false,
       errorCode: 500,
-      message: '서버 내부 오류가 발생하였습니다.',
+      // 서버가 알려 준 이유(쓸 수 없는 검색어 등)를 화면까지 전한다
+      message:
+        error instanceof Error
+          ? error.message
+          : '서버 내부 오류가 발생하였습니다.',
     };
   }
 };
