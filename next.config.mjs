@@ -8,7 +8,6 @@ const nextConfig = {
     styledComponents: true,
   },
   experimental: {
-    optimizeCss: true,
     optimizePackageImports: ['@mui/material', '@mui/icons-material', 'swiper'],
   },
   webpack(config) {
