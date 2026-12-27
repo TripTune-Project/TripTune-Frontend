@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -31,13 +31,6 @@ const HomePageClient = () => {
   const [travelIcon, setTravelIcon] = useState(
     '/assets/images/메인화면/travelIcon.png'
   );
-
-  useEffect(() => {
-    document.body.style.overflow = 'auto';
-    return () => {
-      document.body.style.overflow = 'hidden';
-    };
-  }, []);
 
   return (
     <div className={styles.onBoard}>

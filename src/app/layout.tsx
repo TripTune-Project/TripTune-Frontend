@@ -7,13 +7,18 @@ import '@/styles/global.css';
 
 const notoSansKR = Noto_Sans_KR({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
   display: 'swap',
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.triptune.co.kr'),
   title: 'TripTune',
   description: 'TripTune은 여행자들을 위한 일정 플랫폼 서비스 입니다.',
+  // 링크 미리보기의 제목·설명은 각 페이지의 title·description을 그대로 쓴다
+  openGraph: {
+    images: '/assets/images/로고/triptuneLogo.png',
+    url: './',
+  },
   icons: {
     icon: '/assets/favicon.ico',
     apple: '/assets/icons/icon-192.png',
@@ -27,7 +32,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang='ko' className={notoSansKR.className}>
       <head>
-        <link rel='preload' href='/assets/images/메인화면/ocean_title.webp' as='image' type='image/webp' />
         <link rel='preconnect' href='https://www.triptune.co.kr' />
         <link rel='dns-prefetch' href='https://www.triptune.co.kr' />
         <link rel='preconnect' href='https://triptune.s3.ap-northeast-2.amazonaws.com' />

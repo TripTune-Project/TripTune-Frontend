@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import styles from '@/styles/Header.module.css';
-import LogoutModal from '@/components/Common/LogoutModal';
-import { Alert, Snackbar, Button } from '@mui/material';
+import ConfirmModal from '@/components/Common/ConfirmModal';
+import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
+import { Button } from '@mui/material';
 import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 import LoginIcon from '../../public/assets/images/메인화면/main_loginBtn.png';
 import MainLogoImage from '../../public/assets/images/로고/triptuneLogo-removebg.png';
 import { logoutApi } from '@/apis/Login/logoutApi';
+import { rememberPage } from '@/utils/rememberPage';
 import useAuth from '@/hooks/useAuth';
 
 /**
@@ -18,16 +20,13 @@ import useAuth from '@/hooks/useAuth';
  * - 네비게이션 메뉴 제공 (홈, A일정 만들기, 여행지 탐색, 마이페이지)
  * - 로그인/로그아웃 기능 제공
  * - 현재 페이지 표시 (활성 메뉴)
- * - 토큰 자동 갱신 기능
  */
 const Header = () => {
   const router = useRouter();
   const pathname = usePathname();
 
-  // 모달 및 알림 상태 관리
+  // 모달 상태 관리
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [alertOpen, setAlertOpen] = useState(false);
-  const [alertMessage, setAlertMessage] = useState('');
   // 모바일(767px 이하) 메뉴 열림 여부
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -40,7 +39,7 @@ const Header = () => {
   const {
     isAuthenticated,
     isLoading,
-    updateAuthStatus,
+    checkAuth,
     nickname,
   } = useAuth();
 
@@ -54,25 +53,18 @@ const Header = () => {
    */
   const handleLogout = async () => {
     closeModal();
-    try {
-      await logoutApi();
-      updateAuthStatus(false);
-      router.push('/');
-    } catch {
-      setAlertMessage('로그아웃에 실패했습니다. 다시 시도해 주세요.');
-      setAlertOpen(true);
-    }
+    await logoutApi();
+    checkAuth();
+    router.push('/');
   };
-
-  // 알림창 닫기 핸들러
-  const handleAlertClose = () => setAlertOpen(false);
 
   /**
    * 로그인 페이지로 이동 핸들러
-   * 현재 페이지 경로를 next 파라미터로 전달하여 로그인 후 복귀할 수 있도록 함
+   * 로그인하면 보던 페이지로 돌아온다
    */
   const handleLogin = () => {
-    router.push(`/Login?next=${encodeURIComponent(pathname as string)}`);
+    rememberPage();
+    router.push('/Login');
   };
 
   /**
@@ -154,8 +146,9 @@ const Header = () => {
               <Button onClick={openModal} variant='text' size='large'>
                 로그아웃
               </Button>
-              <LogoutModal
+              <ConfirmModal
                 isOpen={isModalOpen}
+                message={MODAL_MESSAGES.confirmLogout}
                 onClose={closeModal}
                 onConfirm={handleLogout}
               />
@@ -163,21 +156,6 @@ const Header = () => {
           )}
         </nav>
       </div>
-
-      {/* 알림 메시지 Snackbar */}
-      <Snackbar
-        open={alertOpen}
-        autoHideDuration={3000}
-        onClose={handleAlertClose}
-      >
-        <Alert
-          onClose={handleAlertClose}
-          severity='error'
-          sx={{ width: '100%' }}
-        >
-          {alertMessage}
-        </Alert>
-      </Snackbar>
     </header>
   );
 };

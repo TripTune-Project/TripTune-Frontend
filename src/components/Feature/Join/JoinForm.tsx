@@ -7,6 +7,7 @@ import styles from '@/styles/Join.module.css';
 import { useRouter } from 'next/navigation';
 import { joinMember } from '@/apis/Join/joinApi';
 import EmailVerification from './EmailVerification';
+import useRunLater from '@/hooks/useRunLater';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 
@@ -37,6 +38,7 @@ const JoinForm = () => {
   );
 
   const router = useRouter();
+  const runLater = useRunLater();
 
   const handleCloseSnackbar = () => {
     setOpenSnackbar(false);
@@ -71,9 +73,7 @@ const JoinForm = () => {
       setNotificationMessage(`환영합니다. ${nickname}님`);
       setAlertSeverity('success');
       setOpenSnackbar(true);
-      setTimeout(() => {
-        router.push('/Login');
-      }, 3000);
+      runLater(() => router.push('/Login'), 3000);
     } catch (error) {
       if (error instanceof Error) {
         setNotificationMessage(error.message);
@@ -117,7 +117,7 @@ const JoinForm = () => {
           />
           <div className={styles.inputGroup}>
             <input
-              placeholder='닉네임 (영문 대/소문자, 숫자 조합 4~15자리)'
+              placeholder='닉네임 (한글·영문·숫자 4~15자)'
               {...register('nickname', {
                 required: '닉네임을 입력해주세요.',
                 validate: validateNickname,
@@ -131,10 +131,12 @@ const JoinForm = () => {
           <div className={styles.inputGroup}>
             <input
               type='password'
-              placeholder='비밀번호 (영문 대/소문자, 숫자, 특수문자 조합 8~15자리)'
+              placeholder='비밀번호 (영문·숫자·@$!%*?& 8~15자)'
               {...register('password', {
                 required: '비밀번호를 입력해주세요.',
                 validate: validatePassword,
+                // 비밀번호를 고치면 재입력한 것도 다시 비교한다
+                deps: watch('rePassword') ? 'rePassword' : undefined,
               })}
               className={errors.password ? styles.inputError : styles.input}
             />

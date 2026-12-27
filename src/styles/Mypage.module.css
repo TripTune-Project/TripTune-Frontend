@@ -25,7 +25,7 @@
 
 .mypageBox {
     position: relative;
-    z-index: 1;
+    /* z-index를 주면 안쪽 알림·모달이 모바일 헤더 뒤로 숨는다 */
     width: 1265px;
     max-width: calc(100% - 48px);
     min-height: 680px;
@@ -170,6 +170,11 @@
     border-radius: 50%;
     flex-shrink: 0;
     cursor: pointer;
+}
+
+.profileImgLoading {
+    background: #F0F0F0;
+    cursor: default;
 }
 
 .changeProfileImg,
@@ -1341,6 +1346,24 @@
 
 /* 스마트폰 */
 @media (max-width: 599px) {
+    /* 닉네임 수정: 취소·저장 버튼에 밀려 입력창이 95px까지 줄어들므로 버튼을 아래 줄로 내린다 */
+    .nicknameEditContainer .emailRow {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .nicknameEditContainer .emailRow > input {
+        flex: 1 0 100%;
+    }
+
+    /* 새 비밀번호 규칙 안내가 320px에서도 다 보이는 크기 */
+    .input::placeholder,
+    .inputError::placeholder,
+    .inputProfileError::placeholder {
+        font-size: clamp(11px, 3.4vw, 14px);
+        letter-spacing: -0.02em;
+    }
+
     .flexColumnDb {
         padding: 12px;
         gap: 2px;

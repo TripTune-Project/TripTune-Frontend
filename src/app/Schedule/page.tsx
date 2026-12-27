@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Head from 'next/head';
 import styles from '@/styles/Schedule.module.css';
 import DataLoading from '@/components/Common/DataLoading';
 import Image from 'next/image';
@@ -18,7 +17,8 @@ import {
 } from '@/hooks/useSchedule';
 import { deleteSchedule } from '@/apis/Schedule/scheduleApi';
 import { leaveSchedule } from '@/apis/Schedule/attendeeApi';
-import DeleteModal from '@/components/Feature/Schedule/DeleteModal';
+import ConfirmModal from '@/components/Common/ConfirmModal';
+import { MODAL_MESSAGES } from '@/components/Common/ConfirmationModalMessage';
 import moreBtn from '../../../public/assets/images/일정 만들기/일정 목록 조회/moreBtn.png';
 import LoginModal from '@/components/Common/LoginModal';
 import CalendarLayout from '@/components/Common/CalendarLayout';
@@ -53,17 +53,9 @@ export default function SchedulePage() {
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target.value;
-    const regex = /^[ㄱ-ㅎㅏ-ㅣ가-힣a-zA-Z0-9 ]*$/;
-
-    if (regex.test(input)) {
-      setSearchKeyword(input);
-      if (!input.trim()) {
-        setIsSearching(false);
-      }
-    } else {
-      setAlertMessage('특수문자는 사용할 수 없습니다. 다른 검색어를 입력해 주세요.');
-      setAlertSeverity('warning');
-      setAlertOpen(true);
+    setSearchKeyword(input);
+    if (!input.trim()) {
+      setIsSearching(false);
     }
   };
 
@@ -389,14 +381,6 @@ export default function SchedulePage() {
 
   return (
     <div className={styles.schedule}>
-      <Head>
-        <title>최근 일정 - 나만의 여행 계획 보기</title>
-        <meta
-          name="description"
-          content="여행 일정 관리 페이지에서 최근 계획을 확인하고 수정해보세요."
-        />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </Head>
       <div className={styles.scheduleTop}>
         <div className={styles.scheduleView}>
           <div className={styles.overlay} />
@@ -486,8 +470,9 @@ export default function SchedulePage() {
           )}
         </div>
         {isDeleteModalOpen && (
-          <DeleteModal
+          <ConfirmModal
             isOpen={isDeleteModalOpen}
+            message={MODAL_MESSAGES.confirmDeleteSchedule}
             onClose={() => setIsDeleteModalOpen(false)}
             onConfirm={handleDeleteConfirmation}
           />

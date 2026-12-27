@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState, Suspense } from 'react';
-import Head from 'next/head';
 import Pagination from '@/components/Common/Pagination';
 import SearchPlacesMap from '@/components/Feature/Travel/SearchPlacesMap';
 import Image from 'next/image';
@@ -113,6 +112,15 @@ const TravelPageContent = () => {
       setCurrentPage(1);
     }
   }, [keyword, setSearchTerm, setIsSearching, setCurrentPage]);
+
+  // 로그인하러 가기 전에 보던 검색을 한 번 되살린다 (rememberPage가 남긴다).
+  // 로그인하면 페이지를 새로 불러와 검색어가 비어 있다. 비어 있지 않으면 새로 검색한 것이므로 그대로 둔다
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const term = sessionStorage.getItem('searchAfterLogin');
+    sessionStorage.removeItem('searchAfterLogin');
+    if (term && !useTravelStore.getState().searchTerm) setSearchTerm(term);
+  }, [isAuthenticated, setSearchTerm]);
 
   useEffect(() => {
     if (debouncedSearchTerm.trim()) {
@@ -327,24 +335,6 @@ const TravelPageContent = () => {
 
   return (
     <>
-      <Head>
-        <title>여행지 탐색 | 검색 리스트 조회</title>
-        <meta
-          name='description'
-          content='여행지를 검색하고 위치를 기반으로 추천받아보세요. 원하는 키워드로 검색하거나 내 위치에서 가까운 여행지를 찾아볼 수 있습니다.'
-        />
-        <meta
-          name='keywords'
-          content='여행, 여행지 검색, 위치 기반 추천, 내 위치, 여행지 추천, 여행 정보'
-        />
-        <meta property='og:title' content='여행지 탐색 | 검색 리스트 조회' />
-        <meta
-          property='og:description'
-          content='여행지를 검색하고 위치를 기반으로 추천받아보세요. 원하는 키워드로 검색하거나 내 위치에서 가까운 여행지를 찾아볼 수 있습니다.'
-        />
-        <meta property='og:image' content='/assets/Logo.png' />
-        <meta name='viewport' content='width=device-width, initial-scale=1' />
-      </Head>
       <>
         <div className={styles.container}>
             {showLoginModal && <LoginModal />}

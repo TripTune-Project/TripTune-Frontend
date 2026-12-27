@@ -10,11 +10,13 @@ type UserData = {
 
 type MyPageState = {
   userData: UserData | null;
+  isUserDataFetched: boolean; // 성공·실패와 상관없이 조회가 한 번 끝났는지
   fetchUserData: () => Promise<void>;
 };
 
 export const useMyPage = create<MyPageState>((set) => ({
   userData: null,
+  isUserDataFetched: false,
 
   // 회원 정보 조회
   fetchUserData: async () => {
@@ -27,6 +29,8 @@ export const useMyPage = create<MyPageState>((set) => ({
       }
     } catch (error) {
       console.error('회원 정보 조회 중 오류:', error);
+    } finally {
+      set({ isUserDataFetched: true });
     }
   },
 }));

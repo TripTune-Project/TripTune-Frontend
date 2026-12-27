@@ -78,6 +78,7 @@ describe('여행지 탐색 - 상세', () => {
     cy.contains('여행지를 추가하고 싶은 일정을 선택하세요.').should(
       'be.visible'
     );
+    cy.contains('로딩 중...').should('not.exist');
     cy.get('body').then(($b) => {
       if ($b.find('button:contains("선택하기")').length === 0) {
         cy.contains('일정이 존재하지 않습니다.').should('be.visible');

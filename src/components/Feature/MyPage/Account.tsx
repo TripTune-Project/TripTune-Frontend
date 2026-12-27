@@ -351,14 +351,28 @@ const Account = () => {
                     errors.nowPassword ? styles.inputError : styles.input
                   }
                 />
+                {errors.nowPassword && (
+                  <p className={styles.errorText}>
+                    {errors.nowPassword.message}
+                  </p>
+                )}
                 <input
                   type="password"
-                  placeholder="새 비밀번호 (영문 대/소문자, 숫자, 특수문자 8-15자리)"
-                  {...register('newPassword', { validate: validatePassword })}
+                  placeholder="새 비밀번호 (영문·숫자·@$!%*?& 8~15자)"
+                  {...register('newPassword', {
+                    validate: validatePassword,
+                    // 새 비밀번호를 고치면 이미 적은 재입력도 다시 비교한다
+                    deps: rePassword ? 'rePassword' : undefined,
+                  })}
                   className={
                     errors.newPassword ? styles.inputError : styles.input
                   }
                 />
+                {errors.newPassword && (
+                  <p className={styles.errorText}>
+                    {errors.newPassword.message}
+                  </p>
+                )}
                 <input
                   type="password"
                   placeholder="비밀번호 재입력"
@@ -371,6 +385,11 @@ const Account = () => {
                     errors.rePassword ? styles.inputError : styles.input
                   }
                 />
+                {errors.rePassword && (
+                  <p className={styles.errorText}>
+                    {errors.rePassword.message}
+                  </p>
+                )}
                 <ul className={styles.passwordHint}>
                   <li>소셜 로그인 회원의 경우 [로그인 &gt; 비밀번호 찾기] 를 통해 이메일로 전송된 링크에서 비밀번호 설정이 가능합니다.</li>
                 </ul>

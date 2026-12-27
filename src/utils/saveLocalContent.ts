@@ -39,14 +39,14 @@ const saveLocalContent = () => {
    * @param value 저장할 값
    */
   const setEncryptedCookie = (name: string, value: string) => {
-    // - accessToken : 1시간
-    // - refreshToken, nickname : 1주일
     // 같은 이름의 호스트 전용 쿠키가 남아 있으면 새 값을 가리므로 먼저 지운다
     if (getCookieDomain()) Cookies.remove(name);
     Cookies.set(name, encodeURIComponent(value), {
       secure: true,
       sameSite: 'strict',
-      expires: name === 'accessToken' ? 1 / 24 : 7, // 1시간 또는 7일
+      // 로그인 유지 기간: 서버의 refreshToken(HttpOnly)과 같은 7일. accessToken은 1시간 뒤 만료되지만
+      // 쿠키가 남아 있어야 요청이 401을 받고, 그때 api.ts가 새 토큰으로 갱신한다
+      expires: 7,
       domain: getCookieDomain(),
     });
   };
@@ -66,6 +66,21 @@ const saveLocalContent = () => {
     setEncryptedCookie,
     getDecryptedCookie,
   };
+};
+
+/**
+ * 간편 로그인 쿠키는 서버가 1시간짜리로 심으므로, 이메일 로그인처럼 7일로 다시 저장한다
+ */
+export const extendAuthCookies = () => {
+  const { getDecryptedCookie, setEncryptedCookie } = saveLocalContent();
+  // 예전 버전이 토큰을 갱신하며 닉네임을 'undefined'로 저장했으면 늘리지 않는다.
+  // 그때의 accessToken 쿠키는 1시간 안에 사라지고, 다시 로그인하면 바로잡힌다
+  if (getDecryptedCookie('nickname') === 'undefined') return;
+
+  ['accessToken', 'nickname'].forEach((name) => {
+    const value = getDecryptedCookie(name);
+    if (value) setEncryptedCookie(name, value);
+  });
 };
 
 export default saveLocalContent;

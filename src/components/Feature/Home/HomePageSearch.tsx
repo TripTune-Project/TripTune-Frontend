@@ -5,6 +5,7 @@ import searchIcon from '../../../../public/assets/images/메인화면/main_searc
 import styles from '@/styles/onBoard.module.css';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
+import Portal from '@mui/material/Portal';
 
 /**
  * HomePageSearch 컴포넌트 - 홈페이지 검색 기능 구현
@@ -117,20 +118,23 @@ const HomePageSearch = () => {
           style={{ filter: 'brightness(0) invert(1)' }}
         />
       </button>
-      <Snackbar
-        open={alertOpen}
-        autoHideDuration={3000}
-        onClose={handleAlertClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert
+      {/* 검색 박스에 transform이 있어 그 안에 두면 화면이 아니라 박스 기준으로 뜬다 */}
+      <Portal>
+        <Snackbar
+          open={alertOpen}
+          autoHideDuration={3000}
           onClose={handleAlertClose}
-          severity={alertSeverity}
-          sx={{ width: '100%' }}
+          anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
         >
-          {alertMessage}
-        </Alert>
-      </Snackbar>
+          <Alert
+            onClose={handleAlertClose}
+            severity={alertSeverity}
+            sx={{ width: '100%' }}
+          >
+            {alertMessage}
+          </Alert>
+        </Snackbar>
+      </Portal>
     </>
   );
 };

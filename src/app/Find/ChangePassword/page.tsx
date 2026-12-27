@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
-import Head from 'next/head';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Snackbar, Alert } from '@mui/material';
@@ -10,6 +9,7 @@ import styles from '@/styles/Login.module.css';
 import triptuneIcon from '../../../../public/assets/images/로고/triptuneIcon-removebg.png';
 import VerificationLoading from '@/components/Common/VerificationLoading';
 import { validatePassword } from '@/utils/validation';
+import useRunLater from '@/hooks/useRunLater';
 import DataLoading from '@/components/Common/DataLoading';
 import { AlertColor } from '@mui/material/Alert';
 import Cookies from 'js-cookie';
@@ -21,6 +21,7 @@ interface IFormInput {
 
 const ChangePassword = () => {
   const router = useRouter();
+  const runLater = useRunLater();
   const searchParams = useSearchParams();
   const passwordToken = searchParams?.get('passwordToken');
   const {
@@ -89,9 +90,7 @@ const ChangePassword = () => {
         setAlertMessage('비밀번호가 성공적으로 변경되었습니다.');
         setAlertSeverity('success');
         setAlertOpen(true);
-        setTimeout(() => {
-          router.push('/Login');
-        }, 1500);
+        runLater(() => router.push('/Login'), 1500);
       } else {
         // 서버가 내려준 실패 사유(토큰 만료, 기존 비밀번호와 동일 등)를 그대로 노출
         setAlertMessage(resData.message || '비밀번호 변경에 실패했습니다.');
@@ -110,29 +109,6 @@ const ChangePassword = () => {
 
   return (
     <>
-      <Head>
-        <title>Reset Password | TripTune</title>
-        <meta
-          name='description'
-          content='Reset your TripTune account password securely. Follow the steps to set a new password and regain access to your account.'
-        />
-        <meta
-          name='keywords'
-          content='reset password, change password, TripTune, account security'
-        />
-        <meta property='og:title' content='Reset Password | TripTune' />
-        <meta
-          property='og:description'
-          content='Reset your TripTune account password securely. Follow the steps to set a new password and regain access to your account.'
-        />
-        <meta property='og:image' content='/assets/Logo.png' />
-        <meta
-          property='og:url'
-          content='https://www.triptune.co.kr/Find/ChangePassword'
-        />
-        <meta name='viewport' content='width=device-width, initial-scale=1' />
-        <link rel='icon' href='/public/assets/favicon.ico' />
-      </Head>
       <div className={styles.loginBackground}>
         <div className={styles.loginContainer}>
           <div className={styles.loginTitle}>비밀번호 재설정</div>
@@ -154,7 +130,7 @@ const ChangePassword = () => {
                 <div className={styles.changePwdLabel}>새로운 비밀번호</div>
                 <input
                   type='password'
-                  placeholder='비밀번호 (영문 대/소문자, 숫자, 특수문자 조합 8~15자리)'
+                  placeholder='비밀번호 (영문·숫자·@$!%*?& 8~15자)'
                   {...register('password', {
                     required: '비밀번호를 입력해주세요.',
                     validate: (value) =>

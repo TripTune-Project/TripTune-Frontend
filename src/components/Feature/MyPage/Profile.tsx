@@ -12,7 +12,7 @@ import Alert from '@mui/material/Alert';
 
 const Profile = () => {
   const { setEncryptedCookie } = saveLocalContent();
-  const { userData, fetchUserData } = useMyPage();
+  const { userData, isUserDataFetched, fetchUserData } = useMyPage();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [tempNickname, setTempNickname] = useState(userData?.nickname || '');
@@ -137,14 +137,21 @@ const Profile = () => {
       <div className={styles.mypageContentBox}>
         <div className={styles.flexRowAeb}>
           <span className={styles.profileImgText}>프로필 이미지</span>
-          <Image
-            className={styles.profileImg}
-            src={userData?.profileImage ?? ProfileBasicImg}
-            alt='프로필 이미지'
-            width={95}
-            height={95}
-            onClick={handleFileClick}
-          />
+          {isUserDataFetched ? (
+            <Image
+              className={styles.profileImg}
+              src={userData?.profileImage ?? ProfileBasicImg}
+              alt='프로필 이미지'
+              width={95}
+              height={95}
+              onClick={handleFileClick}
+            />
+          ) : (
+            // 기본 사진을 먼저 보여주면 내 사진으로 바뀌는 순간이 깜빡여 보인다
+            <div
+              className={`${styles.profileImg} ${styles.profileImgLoading}`}
+            />
+          )}
           <div className={styles.profileImageActions}>
             <button
               type='button'
@@ -172,7 +179,7 @@ const Profile = () => {
                     required: '닉네임을 입력해주세요.',
                     validate: validateNickname,
                   })}
-                  placeholder='닉네임 (영문 대/소문자, 숫자 조합 4 ~ 15자리)'
+                  placeholder='닉네임 (한글·영문·숫자 4~15자)'
                   className={
                     errors.nickname
                       ? styles.inputProfileError
